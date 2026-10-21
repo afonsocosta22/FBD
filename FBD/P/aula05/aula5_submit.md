@@ -120,37 +120,43 @@ T = J ⨝ fornecedor = nif F
 ### *a)*
 
 ```
-... Write here your answer ...
+π numUtente, nome (paciente) - π numUtente, nome (paciente ⨝ prescricao)
 ```
 
 ### *b)* 
 
 ```
-... Write here your answer ...
+γ especialidade; count(numPresc)-> n_prescricoes (prescricao ⨝ numMedico = numSNS medico)
 ```
 
 
 ### *c)* 
 
 ```
-... Write here your answer ...
+γ farmacia; count(numPresc) -> n_prescricoes (σ farmacia != null (prescricao))
 ```
 
 
 ### *d)* 
 
 ```
-... Write here your answer ...
+π numRegFarm, farmaco.nome, formula (σ numReg = 906 (farmaco ⨝ numRegFarm = numReg farmaceutica))
 ```
 
 ### *e)* 
 
 ```
-... Write here your answer ...
+Pe = σ farmacia ≠ null (prescricao)
+Je = Pe ⨝ prescricao.numPresc = presc_farmaco.numPresc presc_farmaco
+Ke = Je ⨝ numRegFarm = numReg farmaceutica
+γ farmacia, farmaceutica.nome; count(nomeFarmaco)->num_farmacos (Ke)
 ```
 
 ### *f)* 
 
 ```
-... Write here your answer ...
+Mf = π numUtente, numMedico (prescricao)
+Cf = γ numUtente; count(numMedico)->num_medicos (Mf)
+Df = σ num_medicos > 1 (Cf)
+π numUtente, nome ((paciente) ⨝ (Df)
 ```
