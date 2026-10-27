@@ -1,0 +1,853 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ATP1 · Fundamentos de BD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: uma "folha de esquema" — coluna de leitura central, barra de tópicos fixa em cima, cada tema é uma relação com o seu cabeçalho tipo tabela */
+:root{
+  --bg:#F3F6F8; --surface:#FFFFFF; --ink:#14202B; --muted:#5A6B78; --line:#D5DEE5;
+  --accent:#2747C9; --accent-soft:#E4E9FB; --marker:#FBE58A; --marker-ink:#3D3200;
+  --ok:#1C7A4A; --ok-soft:#E1F3E8; --bad:#B3322B; --bad-soft:#FBE5E3;
+  --code-bg:#EEF2F6;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono","Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1419; --surface:#151D24; --ink:#E2E9EF; --muted:#93A4B1; --line:#27333D;
+  --accent:#8EA3FF; --accent-soft:#1D2547; --marker:#5B4C0E; --marker-ink:#FBEFB8;
+  --ok:#6BD39A; --ok-soft:#12301F; --bad:#FF8F86; --bad-soft:#3A1715; --code-bg:#1B252E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1419; --surface:#151D24; --ink:#E2E9EF; --muted:#93A4B1; --line:#27333D;
+  --accent:#8EA3FF; --accent-soft:#1D2547; --marker:#5B4C0E; --marker-ink:#FBEFB8;
+  --ok:#6BD39A; --ok-soft:#12301F; --bad:#FF8F86; --bad-soft:#3A1715; --code-bg:#1B252E; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:820px;margin:0 auto;padding-block:8px 80px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,6vw,3.1rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.65rem;font-weight:700}
+h3{font-size:1.12rem;font-weight:700;margin-top:1.6rem}
+p{margin:.6rem 0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:.86rem;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;
+  padding:12px 14px;overflow-x:auto;line-height:1.55;margin:.7rem 0;white-space:pre}
+ul,ol{padding-left:1.25rem;margin:.5rem 0}
+li{margin:.25rem 0}
+.lbl{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* nav */
+nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:8px max(16px,env(safe-area-inset-left,0px))}
+nav.top .scroll{display:flex;gap:6px;overflow-x:auto;max-width:820px;margin:0 auto;scrollbar-width:thin}
+nav.top a{flex:none;text-decoration:none;font-size:.85rem;font-weight:600;color:var(--ink);padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+nav.top a:hover,nav.top a:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+
+/* hero */
+header.hero{padding:28px 0 8px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:.8rem;padding:4px 10px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 14px;color:var(--muted);font-size:.95rem}
+
+/* sections as relations */
+section.topic{margin-top:44px;scroll-margin-top:64px}
+.rel-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
+.rel-head .sig{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+
+.trap{background:var(--marker);color:var(--marker-ink);border-radius:8px;padding:10px 14px;margin:.9rem 0}
+.trap b:first-child{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:2px}
+.trap ul{margin:.2rem 0}
+
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+.tbl{overflow-x:auto;margin:.7rem 0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td .mono,td code{white-space:nowrap}
+
+/* exercises */
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+.ex .q{font-weight:600}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:.92rem;list-style:none;display:inline-flex;align-items:center;gap:6px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";transition:transform .15s}
+details[open] summary::before{transform:rotate(90deg)}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* plan */
+.plan{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:start;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.day .d{font-family:var(--f-mono);font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.day.exam{border-color:var(--accent);background:var(--accent-soft)}
+.day > div{min-width:0}
+
+/* quiz */
+.quiz-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 14px}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.expl{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--code-bg);font-size:.94rem}
+.btnrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.score{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--muted)}
+
+.fix{display:grid;gap:4px;margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.tag{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:5px;justify-self:start}
+.tag.err{background:var(--bad-soft);color:var(--bad)}
+.tag.warn{background:var(--marker);color:var(--marker-ink)}
+.tag.okk{background:var(--ok-soft);color:var(--ok)}
+
+footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:520px){.day{grid-template-columns:1fr;gap:2px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<nav class="top" aria-label="Tópicos"><div class="scroll">
+  <a href="#plano">Plano</a><a href="#sgbd">1 · SGBD</a><a href="#der">2 · DER</a><a href="#relacional">3 · Relacional</a>
+  <a href="#ddl">4 · DDL</a><a href="#ar">5 · Álgebra</a><a href="#dml">6 · SQL DML</a><a href="#views">7 · Views</a><a href="#quiz">Quiz</a><a href="#guiao5">Guião 5</a>
+</div></nav>
+
+<div class="wrap">
+<header class="hero">
+  <div class="lbl">Fundamentos de Base de Dados · UA 2026/27</div>
+  <h1>ATP1 · Avaliação Teórico-Prática</h1>
+  <div class="meta">
+    <span class="chip">📅 ter 3 nov · aula TP</span>
+    <span class="chip">22,5% da nota</span>
+    <span class="chip">matéria BD1 → BD7</span>
+  </div>
+  <p class="note">Entra tudo até à aula 7: SGBD, DER, Modelo Relacional, SQL DDL, Álgebra Relacional, SQL DML e Views.</p>
+</header>
+
+<!-- PLANO -->
+<section class="topic" id="plano">
+  <div class="rel-head"><h2>Plano até ao teste</h2><span class="sig">7 dias · ~1h30/dia</span></div>
+  <div class="plan">
+    <div class="day"><span class="d">ter 27</span><div><b>BD1 + DER.</b> Lê as secções 1 e 2, depois faz em papel o exercício da Biblioteca e uma parte do guião 2 sem olhar para as soluções.</div></div>
+    <div class="day"><span class="d">qua 28</span><div><b>Relacional + DDL.</b> Decora os 7 passos da conversão. Converte a Biblioteca e escreve o <code>CREATE TABLE</code> com todas as restrições.</div></div>
+    <div class="day"><span class="d">qui 29</span><div><b>Álgebra Relacional I.</b> Treino à mão e exercícios A–D. Revê as correções do teu guião 5.</div></div>
+    <div class="day"><span class="d">sex 30</span><div><b>Álgebra Relacional II.</b> Divisão, outer joins e agregação (exercícios E–H).</div></div>
+    <div class="day"><span class="d">sáb 31</span><div><b>SQL DML I.</b> INSERT/UPDATE/DELETE, joins, LIKE, NULL (exercícios S1–S3).</div></div>
+    <div class="day"><span class="d">dom 1</span><div><b>SQL DML II + Views.</b> GROUP BY/HAVING e subqueries (S4–S7), depois a secção 7.</div></div>
+    <div class="day"><span class="d">seg 2</span><div><b>Simulação.</b> Faz o quiz completo, relê só as caixas amarelas e dorme cedo 😴</div></div>
+    <div class="day exam"><span class="d">ter 3</span><div><b>ATP1.</b> Lê o enunciado todo antes de desenhar. No DER, escreve cardinalidade <i>e</i> participação em todas as relações.</div></div>
+  </div>
+</section>
+
+<!-- 1 SGBD -->
+<section class="topic" id="sgbd">
+  <div class="rel-head"><h2>1 · Sistemas de Base de Dados</h2><span class="sig">BD1_Overview</span></div>
+  <p><b>BD</b> = coleção organizada de dados relacionados, partilhada por várias aplicações. <b>SGBD</b> = software que faz <b>definição</b> (catálogo/dicionário), <b>construção</b> (armazenar), <b>manipulação</b> (consultar/alterar) e <b>partilha</b> (acesso concorrente).</p>
+  <p><b>Evolução:</b> processamento isolado (cada app com os seus dados, duplicação e incoerências) → sistema de ficheiros partilhados (problemas de concorrência, integridade, segurança) → SGBD (todo o acesso passa pelo SGBD).</p>
+  <p><b>Vantagens do SGBD:</b> independência programas/dados, integridade, consistência (mesmo com falhas), eficiência, isolamento dos utilizadores, controlo de concorrência, segurança, backup/recuperação, linguagem própria (SQL).</p>
+  <p><b>Metadados</b> = dados sobre dados: descrição das tabelas, restrições, utilizadores, vistas, índices, locks.</p>
+
+  <h3>Arquitetura ANSI/SPARC (3 níveis)</h3>
+  <div class="tbl"><table>
+    <tr><th>Nível</th><th>O que descreve</th><th>Quem</th></tr>
+    <tr><td><b>Externo</b></td><td>Vistas por utilizador (parte dos dados, apresentação adaptada)</td><td>Utilizadores finais, prog. aplicações</td></tr>
+    <tr><td><b>Conceptual</b></td><td>Estrutura lógica: entidades, tipos, relações, restrições. Ex: <code>CREATE TABLE</code></td><td>DBA, prog. aplicações</td></tr>
+    <tr><td><b>Interno</b></td><td>Implementação física: ficheiros, páginas, blocos, índices</td><td>Programadores do SGBD</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Independência física:</b> mudar o nível interno não afeta o conceptual.</li>
+    <li><b>Independência lógica:</b> mudar o esquema conceptual não afeta os esquemas externos/aplicações.</li>
+  </ul>
+
+  <h3>Modelos de dados</h3>
+  <ul>
+    <li><b>1ª geração:</b> Hierárquico (árvore, pai→filhos 1:N, acesso sempre pela raiz, <i>não suporta N:M</i> sem duplicar dados) e Rede (grafo, um registo pode estar em vários <i>sets</i>, cada set é 1:N).</li>
+    <li><b>2ª geração:</b> Relacional (Codd, 1970).</li>
+    <li><b>3ª geração:</b> objeto-relacional, OO, NoSQL (key-value, documento, coluna, grafo).</li>
+  </ul>
+  <p><b>Utilizadores:</b> utilizadores finais, programadores de aplicações, administradores (DBA).</p>
+</section>
+
+<!-- 2 DER -->
+<section class="topic" id="der">
+  <div class="rel-head"><h2>2 · Desenho Conceptual e DER</h2><span class="sig">BD2_DesenhoConceptual · guião 2</span></div>
+  <p><b>Fases do desenho:</b> Análise de requisitos (texto) → Desenho conceptual (DER, <i>independente</i> do SGBD) → Esquema lógico (<i>dependente</i> do SGBD) → Esquema físico.</p>
+
+  <h3>Notação de Chen</h3>
+  <div class="tbl"><table>
+    <tr><th>Elemento</th><th>Símbolo</th><th>Nota</th></tr>
+    <tr><td>Entidade forte</td><td>retângulo</td><td>tem chave própria</td></tr>
+    <tr><td>Entidade fraca</td><td>retângulo duplo</td><td>só se identifica com a dona + chave parcial (sublinhado tracejado)</td></tr>
+    <tr><td>Relação identificadora</td><td>losango duplo</td><td>liga fraca à dona</td></tr>
+    <tr><td>Atributo</td><td>oval</td><td>chave = sublinhado</td></tr>
+    <tr><td>Multivalor</td><td>oval duplo</td><td>ex: ações_formação, telefones</td></tr>
+    <tr><td>Derivado</td><td>oval tracejado</td><td>ex: idade (vem da data de nascimento)</td></tr>
+    <tr><td>Composto</td><td>oval com ovais filhos</td><td>ex: morada (rua, cod_postal, localidade)</td></tr>
+    <tr><td>Participação total</td><td>linha dupla</td><td>ou <code>(1,…)</code> na notação min-max</td></tr>
+  </table></div>
+
+  <h3>Classificar relacionamentos</h3>
+  <ul>
+    <li><b>Grau:</b> nº de entidades envolvidas: unário/recursivo, binário, ternário. Recursivos precisam de <b>papéis</b> (supervisor/supervisionado).</li>
+    <li><b>Cardinalidade:</b> 1:1, 1:N, N:M.</li>
+    <li><b>Obrigatoriedade (participação):</b> total (todas as instâncias participam) ou parcial.</li>
+    <li>Relacionamentos podem ter <b>atributos</b> (ex: <code>horas</code> em Trabalha_Em).</li>
+  </ul>
+
+  <div class="trap"><b>Armadilha: (min,max) vs Chen</b>
+    Na notação de Chen, o <code>N</code> fica do lado <i>oposto</i> à entidade que tem muitos. Em <code>Funcionário —N— Trabalha —1— Departamento</code>, um funcionário trabalha em 1 departamento. Na notação <b>(min,max)</b>, o par fica junto da entidade e diz quantas vezes <i>essa</i> entidade participa: <code>Funcionário (1,1) — Trabalha — (1,*) Departamento</code>. Os números "trocam de lado" entre as duas notações.
+  </div>
+
+  <h3>Agregação</h3>
+  <p>Quando precisas de ligar uma entidade a um <i>relacionamento</i> (ex: Fármacos prescritos numa Consulta entre Médico e Paciente), transformas o relacionamento numa <b>entidade associativa</b> e ligas a essa.</p>
+
+  <h3>Generalização / Especialização (IS-A)</h3>
+  <p>Subentidades herdam os atributos da superentidade. Duas restrições independentes:</p>
+  <ul>
+    <li><b>Sobreposição:</b> <i>disjunta</i> (no máximo uma subclasse, "d" ao lado do triângulo) vs <i>sobreposta</i> (pode ser várias).</li>
+    <li><b>Completude:</b> <i>total</i> (tem de ser pelo menos uma, linha dupla) vs <i>parcial</i> (pode não ser nenhuma).</li>
+  </ul>
+
+  <div class="trap"><b>Armadilhas típicas no DER</b>
+    <ul>
+      <li>Esquecer a participação (linha dupla) em cada lado. No guião, perguntam sempre "grau, cardinalidade e obrigatoriedade".</li>
+      <li>Pôr como atributo algo que liga duas entidades (ex: <code>fornecedor</code> como atributo de Encomenda). Isso é um relacionamento.</li>
+      <li>Ternário vs binários: só usa ternário se o facto precisa mesmo das 3 entidades ao mesmo tempo.</li>
+      <li>"Numeradas para cada X" (ex: consultas 1, 2, 3 por médico) é sinal de <b>entidade fraca</b>.</li>
+      <li>Opções de desenho: um relacionamento ternário Cliente-Empréstimo-Balcão só permite 1 titular. A "melhor" solução depende dos requisitos; justifica-a.</li>
+    </ul>
+  </div>
+
+  <div class="ex" id="ex-biblio">
+    <div class="lbl">Exercício DER · Biblioteca</div>
+    <p class="q">Modela: uma biblioteca guarda <b>livros</b> (ISBN, título, ano, um ou mais autores). Cada livro é publicado por uma <b>editora</b> (NIF, nome). De cada livro há vários <b>exemplares</b>, numerados 1, 2, 3… por livro, com um estado. <b>Sócios</b> (nº sócio, nome, email único, morada com rua, código postal e localidade) requisitam exemplares, registando data de requisição e de devolução; um sócio pode requisitar o mesmo exemplar várias vezes. Todo o sócio é <b>estudante</b> (curso) ou <b>docente</b> (departamento), nunca os dois.</p>
+    <details><summary>Ver solução</summary>
+      <ul>
+        <li><b>Entidades fortes:</b> Livro (<u>ISBN</u>, título, ano, <i>autores</i> = multivalor), Editora (<u>NIF</u>, nome), Sócio (<u>num_socio</u>, nome, email, <i>morada</i> = composto).</li>
+        <li><b>Entidade fraca:</b> Exemplar (chave parcial <u>num</u>, estado), dona = Livro, via relação identificadora <i>Tem</i> (1:N, Exemplar com participação total).</li>
+        <li><b>Publica:</b> Editora 1 : N Livro. Livro total (todo o livro tem editora), Editora parcial.</li>
+        <li><b>Requisita:</b> Sócio N : M Exemplar, atributos <code>data_req</code>, <code>data_dev</code>. Ambos parciais.</li>
+        <li><b>IS-A:</b> Sócio → Estudante (curso) | Docente (departamento), <b>disjunta e total</b>.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- 3 RELACIONAL -->
+<section class="topic" id="relacional">
+  <div class="rel-head"><h2>3 · Modelo Relacional</h2><span class="sig">BD3_ModeloRelacional · guião 3</span></div>
+  <div class="tbl"><table>
+    <tr><th>Termo</th><th>Significado</th></tr>
+    <tr><td>Relação</td><td>tabela; formalmente r(R) ⊆ dom(A1) × … × dom(An)</td></tr>
+    <tr><td>Atributo / Domínio</td><td>coluna / conjunto de valores possíveis (+ NULL)</td></tr>
+    <tr><td>Tuplo</td><td>linha; são todos distintos (é um <i>conjunto</i>) e a ordem não interessa</td></tr>
+    <tr><td><b>Grau</b> da relação</td><td>nº de <b>atributos</b></td></tr>
+    <tr><td><b>Cardinalidade</b> da relação</td><td>nº de <b>tuplos</b></td></tr>
+    <tr><td>Atomicidade</td><td>cada valor é atómico (sem compostos nem multivalor)</td></tr>
+    <tr><td>Esquema da BD</td><td>D = {R1(X1), …, Rn(Xn)}</td></tr>
+  </table></div>
+
+  <div class="trap"><b>Armadilha: "grau" e "cardinalidade" têm dois sentidos</b>
+    No DER, grau = nº de entidades no relacionamento e cardinalidade = 1:1/1:N/N:M. No modelo relacional, grau = nº de colunas e cardinalidade = nº de linhas. Lê bem a pergunta.
+  </div>
+
+  <h3>Chaves</h3>
+  <ul>
+    <li><b>Superchave:</b> qualquer conjunto de atributos que identifica univocamente os tuplos (o conjunto de todos os atributos é sempre uma).</li>
+    <li><b>Chave candidata:</b> superchave <b>mínima</b> (não dá para tirar nenhum atributo).</li>
+    <li><b>Chave primária:</b> a candidata escolhida. Nunca NULL. Escolhe algo natural e que raramente muda.</li>
+    <li><b>Chave única:</b> candidata que não foi escolhida como primária.</li>
+    <li><b>Chave estrangeira:</b> atributos que referenciam a PK (ou uma unique) de outra relação.</li>
+  </ul>
+
+  <h3>Restrições de integridade</h3>
+  <ul>
+    <li><b>Domínio:</b> valores respeitam o tipo e as restrições do atributo.</li>
+    <li><b>Entidade:</b> PK única e não nula.</li>
+    <li><b>Referencial:</b> FK é NULL <i>ou</i> existe como PK na relação referenciada.</li>
+  </ul>
+
+  <h3>Regras de Codd (12)</h3>
+  <p class="mono" style="font-size:.85rem">1 representação em tabelas · 2 acesso garantido (tabela+PK+coluna) · 3 NULLs sistemáticos · 4 catálogo ativo · 5 linguagem completa · 6 atualização de vistas · 7 operações de alto nível (set) · 8 indep. física · 9 indep. lógica · 10 restrições na linguagem · 11 indep. da localização · 12 não subversão</p>
+
+  <h3>DER → Relacional: os 7 passos</h3>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Caso</th><th>O que fazer</th></tr>
+    <tr><td>1</td><td>Entidade forte</td><td>Tabela com todos os atributos; compostos ficam desmembrados (rua, cod_postal…); escolhe PK.</td></tr>
+    <tr><td>2</td><td>Entidade fraca</td><td>Tabela com os seus atributos + PK da dona como FK. PK = PK da dona + chave parcial.</td></tr>
+    <tr><td>3</td><td>1:1</td><td>FK no lado com <b>participação total</b> (+ atributos da relação).</td></tr>
+    <tr><td>4</td><td>1:N</td><td>FK no lado <b>N</b>, a apontar para o lado 1 (+ atributos da relação).</td></tr>
+    <tr><td>5</td><td>N:M</td><td>Nova tabela; PK = as duas FKs combinadas (+ atributos da relação).</td></tr>
+    <tr><td>6</td><td>Multivalor</td><td>Nova tabela (K, A); PK = K + A.</td></tr>
+    <tr><td>7</td><td>n-ário (n&gt;2)</td><td>Nova tabela com as PKs de todos os participantes como FK; PK normalmente a combinação.</td></tr>
+  </table></div>
+  <p><b>Especialização:</b></p>
+  <ul>
+    <li><b>Método 1:</b> tabela para a superclasse + tabela para cada subclasse com <code>k</code> (PK e FK) + atributos locais. Funciona <b>sempre</b>.</li>
+    <li><b>Método 2:</b> só tabelas das subclasses, cada uma com todos os atributos da superclasse. Só funciona com especialização <b>total</b>; recomendado só se for <b>disjunta</b> (senão duplicas dados).</li>
+  </ul>
+  <p><b>Agregação:</b> a entidade associativa fica com a PK do relacionamento (ex: Consulta com PK própria), e o relacionamento seguinte usa essa PK.</p>
+
+  <div class="ex">
+    <div class="lbl">Exercício · chaves</div>
+    <p class="q">Aluno(NMec, Email, Nome, CC). NMec, Email e CC são únicos; Nome pode repetir. Lista as chaves candidatas e diz se {Nome, Email} é superchave e se é candidata.</p>
+    <details><summary>Ver solução</summary>
+      <p>Candidatas: {NMec}, {Email}, {CC}. {Nome, Email} é <b>superchave</b> (contém Email) mas <b>não</b> é candidata, porque tirando Nome ainda identifica. Uma PK sensata é NMec (natural, não muda); Email e CC ficam como <code>UNIQUE</code>.</p>
+    </details>
+  </div>
+
+  <div class="ex">
+    <div class="lbl">Exercício · converter a Biblioteca</div>
+    <p class="q">Converte o DER da Biblioteca (secção 2) para esquema relacional. Indica PK e FK.</p>
+    <details><summary>Ver solução</summary>
+<pre>Editora(<u>NIF</u>, nome)
+Livro(<u>ISBN</u>, titulo, ano, nif_editora→Editora)          -- passo 1 + passo 4 (1:N)
+Livro_Autor(<u>ISBN</u>→Livro, <u>autor</u>)                        -- passo 6 (multivalor)
+Exemplar(<u>ISBN</u>→Livro, <u>num</u>, estado)                     -- passo 2 (fraca)
+Socio(<u>num_socio</u>, nome, email UNIQUE, rua, cod_postal, localidade)  -- composto desmembrado
+Estudante(<u>num_socio</u>→Socio, curso)                       -- especialização, método 1
+Docente(<u>num_socio</u>→Socio, departamento)
+Requisita(<u>num_socio</u>→Socio, <u>ISBN, num</u>→Exemplar, <u>data_req</u>, data_dev)  -- passo 5 (N:M)</pre>
+      <p>Nota em <code>Requisita</code>: como o mesmo sócio pode requisitar o mesmo exemplar várias vezes, só {num_socio, ISBN, num} repetia. Por isso <code>data_req</code> entra na PK. Como a especialização é total e disjunta, aqui o método 2 também era válido: Estudante(num_socio, nome, email, …, curso) e Docente(…, departamento).</p>
+      <p>A FK para Exemplar é <b>composta</b> (ISBN, num), porque a PK de Exemplar é composta.</p>
+    </details>
+  </div>
+</section>
+
+<!-- 4 DDL -->
+<section class="topic" id="ddl">
+  <div class="rel-head"><h2>4 · SQL DDL</h2><span class="sig">BD4_SQL_DDL · guião 4</span></div>
+  <p>SQL tem <b>DDL</b> (definição), <b>DML</b> (manipulação) e <b>DCL</b> (controlo). O SQL Server usa o dialeto <b>T-SQL</b>. Nomes completos: <code>database.schema.tabela</code>. Comentários: <code>--</code> e <code>/* */</code>.</p>
+
+  <h3>Tipos mais usados</h3>
+  <p><code>CHAR(n)</code> tamanho fixo · <code>VARCHAR(n)</code> até n · <code>INT</code> · <code>DECIMAL(p,s)</code>/<code>NUMERIC(p,s)</code> (p dígitos no total, s depois da vírgula) · <code>DATE</code>, <code>TIME</code> · <code>BIT</code> (no SQL Server não há <code>BOOLEAN</code>).</p>
+
+  <h3>Restrições</h3>
+  <div class="tbl"><table>
+    <tr><th>Restrição</th><th>Regra</th></tr>
+    <tr><td><code>NOT NULL</code></td><td>obrigatório</td></tr>
+    <tr><td><code>DEFAULT v</code></td><td>valor por omissão</td></tr>
+    <tr><td><code>CHECK (P)</code></td><td>de coluna ou de tabela (se usa várias colunas)</td></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>uma só por tabela; sem repetidos nem NULL. Composta → tem de ser ao nível da tabela</td></tr>
+    <tr><td><code>UNIQUE</code></td><td>chaves candidatas alternativas; sem repetidos mas aceita NULL</td></tr>
+    <tr><td><code>FOREIGN KEY … REFERENCES</code></td><td>tem de apontar para uma PK ou UNIQUE</td></tr>
+  </table></div>
+
+  <h3>Ações referenciais</h3>
+  <p><code>ON DELETE</code> / <code>ON UPDATE</code> com: <b>restrict/no action</b> (rejeita), <b>cascade</b> (apaga/atualiza em cadeia), <b>set null</b>, <b>set default</b>.</p>
+<pre>CREATE TABLE EMPLOYEE (
+  Ssn       CHAR(9)       NOT NULL,
+  Salary    DECIMAL(10,2) DEFAULT 0 CHECK (Salary > 0),
+  Super_ssn CHAR(9),
+  Dno       INT           NOT NULL,
+  CONSTRAINT EMPPK PRIMARY KEY (Ssn),
+  CONSTRAINT EMPSUPERFK FOREIGN KEY (Super_ssn) REFERENCES EMPLOYEE(Ssn)
+      ON DELETE SET NULL ON UPDATE CASCADE
+);
+-- FK circular (EMPLOYEE ↔ DEPARTMENT): cria as tabelas primeiro, depois:
+ALTER TABLE EMPLOYEE ADD CONSTRAINT EMPDEPTFK
+  FOREIGN KEY (Dno) REFERENCES DEPARTMENT(Dnumber);</pre>
+
+  <h3>Alterar e apagar</h3>
+<pre>ALTER TABLE EMPLOYEE ADD nofiscal INT;            -- linhas existentes ficam NULL
+ALTER TABLE EMPLOYEE ALTER COLUMN nofiscal CHAR(9);
+ALTER TABLE EMPLOYEE DROP COLUMN nofiscal;
+ALTER TABLE EMPLOYEE ADD CONSTRAINT salmin CHECK (Salary > 475);
+ALTER TABLE EMPLOYEE DROP CONSTRAINT salmin;      -- por isso dá jeito dar nome às restrições
+DROP TABLE EMPLOYEE;                               -- falha se houver FKs a apontar para ela
+CREATE TYPE SSN FROM VARCHAR(9) NOT NULL;          -- alternativa ao CREATE DOMAIN</pre>
+
+  <div class="trap"><b>Não existe no SQL Server</b>
+    <code>CREATE DOMAIN</code> (usa <code>CREATE TYPE</code>), <code>BOOLEAN</code> (usa <code>BIT</code>), <code>DROP TABLE … CASCADE</code> (apaga primeiro a constraint), <code>NATURAL JOIN</code>, <code>INTERSECT ALL</code>, <code>UNIQUE(subquery)</code>.
+  </div>
+  <div class="trap"><b>Armadilhas de DDL</b>
+    <ul>
+      <li>Ordem de criação: a tabela referenciada tem de existir antes da FK. Em referências circulares usa <code>ALTER TABLE … ADD CONSTRAINT</code>.</li>
+      <li>Participação total do lado N (1:N) → a FK leva <code>NOT NULL</code>. Participação parcial → FK pode ser NULL.</li>
+      <li>Chaves candidatas não escolhidas → <code>UNIQUE</code>. É fácil esquecer (até no teu 4.1.1, o <code>num_carta</code> ficou sem UNIQUE).</li>
+      <li>FK para PK composta tem de ser composta: <code>FOREIGN KEY (a, b) REFERENCES T(a, b)</code>.</li>
+      <li><code>CHECK</code> com várias colunas (ex: <code>data_ini &lt;= data_fim</code>) vai ao nível da tabela.</li>
+    </ul>
+  </div>
+
+  <div class="ex">
+    <div class="lbl">Exercício · DDL</div>
+    <p class="q">Escreve o <code>CREATE TABLE</code> de <code>Exemplar</code> e <code>Requisita</code> da Biblioteca. Exige: estado ∈ {'disponível','emprestado','danificado'}; data de devolução não anterior à de requisição; apagar um livro apaga os seus exemplares.</p>
+    <details><summary>Ver solução</summary>
+<pre>CREATE TABLE Exemplar (
+  ISBN    CHAR(13)    NOT NULL,
+  num     INT         NOT NULL,
+  estado  VARCHAR(12) NOT NULL DEFAULT 'disponível'
+          CHECK (estado IN ('disponível','emprestado','danificado')),
+  PRIMARY KEY (ISBN, num),
+  FOREIGN KEY (ISBN) REFERENCES Livro(ISBN) ON DELETE CASCADE
+);
+
+CREATE TABLE Requisita (
+  num_socio INT      NOT NULL,
+  ISBN      CHAR(13) NOT NULL,
+  num       INT      NOT NULL,
+  data_req  DATE     NOT NULL,
+  data_dev  DATE,                       -- NULL enquanto não devolvido
+  PRIMARY KEY (num_socio, ISBN, num, data_req),
+  FOREIGN KEY (num_socio) REFERENCES Socio(num_socio),
+  FOREIGN KEY (ISBN, num) REFERENCES Exemplar(ISBN, num),
+  CHECK (data_dev IS NULL OR data_dev >= data_req)
+);</pre>
+    </details>
+  </div>
+</section>
+
+<!-- 5 AR -->
+<section class="topic" id="ar">
+  <div class="rel-head"><h2>5 · Álgebra Relacional</h2><span class="sig">BD5_AlgebraRelacional · guião 5</span></div>
+  <div class="tbl"><table>
+    <tr><th>Operação</th><th>Notação</th><th>Ideia</th><th>SQL</th></tr>
+    <tr><td>Seleção</td><td class="mono">σ<sub>cond</sub>(R)</td><td>filtra linhas; mesmo esquema</td><td><code>WHERE</code></td></tr>
+    <tr><td>Projeção</td><td class="mono">π<sub>A,B</sub>(R)</td><td>escolhe colunas; <b>remove duplicados</b></td><td><code>SELECT DISTINCT</code></td></tr>
+    <tr><td>Renomeação</td><td class="mono">ρ<sub>S(B1,…)</sub>(R)</td><td>renomeia relação e/ou atributos</td><td><code>AS</code></td></tr>
+    <tr><td>União / Interseção / Diferença</td><td class="mono">∪ ∩ −</td><td>exigem <b>compatibilidade</b> (mesmo nº atributos, domínios compatíveis)</td><td><code>UNION / INTERSECT / EXCEPT</code></td></tr>
+    <tr><td>Produto cartesiano</td><td class="mono">R × S</td><td>|R|·|S| tuplos</td><td><code>CROSS JOIN</code></td></tr>
+    <tr><td>Theta join</td><td class="mono">R ⋈<sub>c</sub> S</td><td>= σ<sub>c</sub>(R × S); equi-join se c só usa =</td><td><code>JOIN … ON</code></td></tr>
+    <tr><td>Junção natural</td><td class="mono">R ⋈ S</td><td>= nos atributos com o mesmo nome; remove a coluna repetida</td><td><code>NATURAL JOIN</code></td></tr>
+    <tr><td>Semi-join</td><td class="mono">R ⋉ S</td><td>π<sub>R</sub>(R ⋈ S): tuplos de R que têm par</td><td>—</td></tr>
+    <tr><td>Outer joins</td><td class="mono">⟕ ⟖ ⟗</td><td>mantêm tuplos sem par, preenchendo com NULL</td><td><code>LEFT/RIGHT/FULL JOIN</code></td></tr>
+    <tr><td>Divisão</td><td class="mono">R ÷ S</td><td>"para <b>todos</b> os…"</td><td>não existe</td></tr>
+    <tr><td>Agregação</td><td class="mono"><sub>G</sub>ℑ<sub>f(A)</sub>(R)</td><td>agrupa por G; avg, min, max, sum, count. No racalc escreve-se <code>γ G; f(A)→nome</code></td><td><code>GROUP BY</code></td></tr>
+  </table></div>
+  <p><b>Propriedades:</b> ∪ e ∩ são comutativas e associativas; − não é comutativa. <b>Divisão com operadores básicos:</b></p>
+<pre>R ÷ S = π<sub>R−S</sub>(R) − π<sub>R−S</sub>( (π<sub>R−S</sub>(R) × S) − R )</pre>
+
+  <div class="trap"><b>Armadilhas de AR</b>
+    <ul>
+      <li>"Os que <b>nunca</b>/não…" → diferença (−) ou outer join + σ<sub>atrib = null</sub>.</li>
+      <li>"Em <b>todos</b> os…" → divisão (ou contagem comparada com o total).</li>
+      <li>Faz a diferença sobre a <b>chave</b> (Ssn), não sobre nomes: dois funcionários com o mesmo nome estragam o resultado. Só depois juntas para ir buscar o nome.</li>
+      <li>Auto-junção (supervisor, pares do mesmo dept.) obriga a <b>ρ</b> para distinguir as duas cópias. Para pares, usa <code>E1.Ssn &lt; E2.Ssn</code> para não repetir (a,b)/(b,a) nem (a,a).</li>
+      <li>Junção natural junta por <i>todos</i> os atributos com o mesmo nome. Se houver um <code>nome</code> em ambas as tabelas, junta também por ele sem quereres.</li>
+      <li>Junção sem condição = produto cartesiano.</li>
+    </ul>
+  </div>
+
+  <h3>Treino à mão (tabelas pequenas)</h3>
+  <p>R(A, B) = {(1,x), (2,y), (3,y)} &nbsp;·&nbsp; S(B, C) = {(y,10), (z,20)}</p>
+  <div class="ex">
+    <p class="q">Calcula: |R × S|, π<sub>B</sub>(R), R ⋈ S, R ⋉ S, R ⟕ S, R ⟗ S.</p>
+    <details><summary>Ver solução</summary>
+      <ul>
+        <li>|R × S| = 3 · 2 = <b>6</b> tuplos, grau 4 (A, R.B, S.B, C).</li>
+        <li>π<sub>B</sub>(R) = {x, y} → <b>2</b> tuplos (o y repetido desaparece).</li>
+        <li>R ⋈ S = {(2,y,10), (3,y,10)}, grau 3.</li>
+        <li>R ⋉ S = {(2,y), (3,y)}.</li>
+        <li>R ⟕ S = {(1,x,NULL), (2,y,10), (3,y,10)}.</li>
+        <li>R ⟗ S = R ⟕ S ∪ {(NULL,z,20)}.</li>
+      </ul>
+    </details>
+  </div>
+  <div class="ex">
+    <p class="q">Inscrito(aluno, disc) = {(Ana,BD), (Ana,SO), (Rui,BD), (Rui,SO), (Rui,AED), (Eva,SO)}; Obrig(disc) = {BD, SO}. Calcula Inscrito ÷ Obrig.</p>
+    <details><summary>Ver solução</summary>
+      <p>{Ana, Rui}. A Eva falha porque não tem BD. O Rui ter AED a mais não interessa.</p>
+    </details>
+  </div>
+
+  <h3>Exercícios sobre a BD Empresa</h3>
+<pre>EMPLOYEE(Fname, Minit, Lname, <u>Ssn</u>, Bdate, Address, Sex, Salary, Super_ssn, Dno)
+DEPARTMENT(Dname, <u>Dnumber</u>, Mgr_ssn, Mgr_start_date)
+DEPT_LOCATIONS(<u>Dnumber, Dlocation</u>)
+PROJECT(Pname, <u>Pnumber</u>, Plocation, Dnum)
+WORKS_ON(<u>Essn, Pno</u>, Hours)
+DEPENDENT(<u>Essn, Dependent_name</u>, Sex, Bdate, Relationship)</pre>
+
+  <div class="ex"><div class="lbl">A</div>
+    <p class="q">Nome dos funcionários que trabalham <b>simultaneamente</b> nos projetos 1 e 2.</p>
+    <details><summary>Ver solução</summary>
+<pre>A = π Essn (σ Pno=1 (works_on))
+B = π Essn (σ Pno=2 (works_on))
+π Fname, Lname (employee ⨝ Ssn=Essn (A ∩ B))</pre>
+      <p>σ<sub>Pno=1 ∧ Pno=2</sub> dava vazio, porque cada tuplo só tem um Pno.</p>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">B</div>
+    <p class="q">Funcionários que ganham mais do que o seu supervisor (nome do funcionário e do supervisor).</p>
+    <details><summary>Ver solução</summary>
+<pre>E = ρ E (employee)
+S = ρ S (employee)
+π E.Fname, E.Lname, S.Fname, S.Lname (E ⨝ E.Super_ssn = S.Ssn ∧ E.Salary > S.Salary S)</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">C</div>
+    <p class="q">Projetos (número e nome) onde não trabalha ninguém. Faz de duas formas.</p>
+    <details><summary>Ver solução</summary>
+<pre>-- 1) diferença
+V = π Pnumber (project) − π Pno→Pnumber (works_on)
+π Pnumber, Pname (project ⨝ V)
+
+-- 2) outer join
+π Pnumber, Pname (σ Essn = null (project ⟕ Pnumber=Pno works_on))</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">D</div>
+    <p class="q">Para cada departamento: nome, nº de funcionários e salário máximo.</p>
+    <details><summary>Ver solução</summary>
+<pre>γ Dnumber, Dname; count(Ssn)→n_func, max(Salary)→sal_max (department ⨝ Dnumber=Dno employee)</pre>
+      <p>Agrupa também por Dnumber: se só agrupares por Dname, dependes de o nome ser único.</p>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">E</div>
+    <p class="q">Departamentos cuja média salarial é superior a 30000.</p>
+    <details><summary>Ver solução</summary>
+<pre>M = γ Dno; avg(Salary)→media (employee)
+π Dname, media (σ media > 30000 (M ⨝ Dno=Dnumber department))</pre>
+      <p>Isto é o <code>HAVING</code> em AR: a seleção vem <i>depois</i> da agregação.</p>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">F</div>
+    <p class="q">Nome dos funcionários que trabalham em <b>todos</b> os projetos controlados pelo departamento 5.</p>
+    <details><summary>Ver solução</summary>
+<pre>P5 = π Pnumber→Pno (σ Dnum=5 (project))
+T  = π Essn, Pno (works_on) ÷ P5
+π Fname, Lname (employee ⨝ Ssn=Essn T)</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">G</div>
+    <p class="q">Todos os funcionários (nome) e, para os que são gestores, o nome do departamento que gerem.</p>
+    <details><summary>Ver solução</summary>
+<pre>π Fname, Lname, Dname (employee ⟕ Ssn=Mgr_ssn department)</pre>
+      <p>Quem não gere fica com Dname = NULL. Com ⋈ normal desapareciam.</p>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">H</div>
+    <p class="q">Pares de funcionários do mesmo departamento (Ssn de cada), sem repetir pares.</p>
+    <details><summary>Ver solução</summary>
+<pre>E1 = ρ E1 (employee)
+E2 = ρ E2 (employee)
+π E1.Ssn, E2.Ssn (E1 ⨝ E1.Dno = E2.Dno ∧ E1.Ssn < E2.Ssn E2)</pre>
+    </details>
+  </div>
+</section>
+
+<!-- 6 DML -->
+<section class="topic" id="dml">
+  <div class="rel-head"><h2>6 · SQL DML</h2><span class="sig">BD6_SQL_DML</span></div>
+<pre>INSERT INTO EMPLOYEE (Fname, Lname, Ssn, Dno) VALUES ('Ana', 'Silva', '123456789', 4);
+UPDATE EMPLOYEE SET Salary = Salary * 1.1 WHERE Dno = 5;
+DELETE FROM EMPLOYEE WHERE Dno = 5;          -- sem WHERE apaga tudo
+
+SELECT   Dno, COUNT(*) AS n, AVG(Salary) AS media
+FROM     EMPLOYEE JOIN DEPARTMENT ON Dno = Dnumber
+WHERE    Sex = 'F'                           -- filtra LINHAS antes de agrupar
+GROUP BY Dno
+HAVING   COUNT(*) > 2                        -- filtra GRUPOS depois
+ORDER BY media DESC;</pre>
+  <ul>
+    <li><code>SELECT</code> não remove duplicados por defeito; usa <code>DISTINCT</code>.</li>
+    <li><code>LIKE</code>: <code>%</code> = 0+ caracteres, <code>_</code> = exatamente 1. <code>ESCAPE</code> para procurar o próprio wildcard.</li>
+    <li>NULL: <code>5 + NULL = NULL</code>; testa com <code>IS NULL</code>, nunca <code>= NULL</code>. Agregações ignoram NULL.</li>
+    <li><code>COUNT(*)</code> conta linhas; <code>COUNT(A)</code> conta valores não NULL de A; <code>COUNT(DISTINCT A)</code> conta valores distintos.</li>
+    <li>Atributos no <code>SELECT</code> que não estão agregados têm de estar no <code>GROUP BY</code>.</li>
+    <li>Subqueries: <code>IN / NOT IN</code>, <code>&gt; ALL</code>, <code>&gt; ANY</code> (<code>= ANY</code> ≡ <code>IN</code>), <code>EXISTS / NOT EXISTS</code>. Correlacionada = usa colunas da query exterior (corre uma vez por linha).</li>
+    <li>Divisão em SQL: <code>GROUP BY x HAVING COUNT(DISTINCT y) = (SELECT COUNT(*) FROM …)</code>.</li>
+  </ul>
+  <p class="mono" style="font-size:.82rem">Ordem lógica: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY &nbsp;≡&nbsp; π(σ<sub>having</sub>(<sub>G</sub>ℑ(σ<sub>where</sub>(R1×…×Rm))))</p>
+
+  <h3>AR ↔ SQL (o prof gosta de pedir os dois)</h3>
+  <div class="tbl"><table>
+    <tr><th>AR</th><th>SQL Server</th></tr>
+    <tr><td class="mono">π<sub>A</sub>(σ<sub>c</sub>(R))</td><td><code>SELECT DISTINCT A FROM R WHERE c</code></td></tr>
+    <tr><td class="mono">R ⋈<sub>a=b</sub> S</td><td><code>R JOIN S ON a = b</code></td></tr>
+    <tr><td class="mono">R ⟕<sub>a=b</sub> S</td><td><code>R LEFT OUTER JOIN S ON a = b</code></td></tr>
+    <tr><td class="mono">R − S</td><td><code>EXCEPT</code>, <code>NOT IN</code>, <code>NOT EXISTS</code> ou <code>LEFT JOIN … WHERE x IS NULL</code></td></tr>
+    <tr><td class="mono">ρ<sub>E</sub>(R)</td><td><code>FROM R AS E</code></td></tr>
+    <tr><td class="mono"><sub>G</sub>ℑ<sub>f(A)</sub>(R)</td><td><code>SELECT G, f(A) FROM R GROUP BY G</code></td></tr>
+    <tr><td class="mono">R ÷ S</td><td><code>GROUP BY … HAVING COUNT(DISTINCT …) = (SELECT COUNT(*) …)</code></td></tr>
+  </table></div>
+
+  <div class="trap"><b>Armadilhas de SQL DML</b>
+    <ul>
+      <li><code>WHERE COUNT(*) &gt; 2</code> dá erro: condições sobre agregações vão no <code>HAVING</code>.</li>
+      <li><code>WHERE x = NULL</code> nunca é verdade (dá UNKNOWN). Usa <code>IS NULL</code>.</li>
+      <li><code>NOT IN (subquery)</code>: se a subquery devolver algum NULL, o resultado vem <b>vazio</b>. <code>NOT EXISTS</code> não tem este problema.</li>
+      <li>Com <code>LEFT JOIN</code>, <code>COUNT(*)</code> conta 1 para quem não tem par. Usa <code>COUNT(coluna_do_lado_direito)</code> para obter 0.</li>
+      <li>No SQL Server, <code>AVG</code> de uma coluna <code>INT</code> devolve um inteiro (trunca). Usa <code>AVG(CAST(x AS DECIMAL(10,2)))</code> se precisares de casas decimais.</li>
+      <li>Uma coluna calculada sem <code>AS</code> fica sem nome no SQL Server, e não a podes usar numa subquery no <code>FROM</code>.</li>
+      <li>Uma subquery no <code>FROM</code> precisa de alias: <code>(SELECT …) AS T</code>.</li>
+    </ul>
+  </div>
+
+  <h3>Exercícios SQL sobre a BD Empresa</h3>
+  <div class="ex"><div class="lbl">S1</div>
+    <p class="q">Nome de cada funcionário e do seu supervisor, incluindo quem não tem supervisor.</p>
+    <details><summary>Ver solução</summary>
+<pre>SELECT E.Fname, E.Lname, S.Fname AS Sup_Fname, S.Lname AS Sup_Lname
+FROM   EMPLOYEE AS E LEFT OUTER JOIN EMPLOYEE AS S ON E.Super_ssn = S.Ssn;</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">S2</div>
+    <p class="q">Aumenta 5% o salário de todos os funcionários que trabalham no projeto 'ProductX'.</p>
+    <details><summary>Ver solução</summary>
+<pre>UPDATE EMPLOYEE
+SET    Salary = Salary * 1.05
+WHERE  Ssn IN (SELECT W.Essn
+               FROM WORKS_ON AS W JOIN PROJECT AS P ON W.Pno = P.Pnumber
+               WHERE P.Pname = 'ProductX');</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">S3</div>
+    <p class="q">Funcionários sem dependentes. Escreve de 3 formas.</p>
+    <details><summary>Ver solução</summary>
+<pre>-- NOT IN
+SELECT Fname, Lname FROM EMPLOYEE
+WHERE  Ssn NOT IN (SELECT Essn FROM DEPENDENT);
+
+-- NOT EXISTS (correlacionada)
+SELECT Fname, Lname FROM EMPLOYEE AS E
+WHERE  NOT EXISTS (SELECT * FROM DEPENDENT AS D WHERE D.Essn = E.Ssn);
+
+-- LEFT JOIN + IS NULL (igual ao truque do outer join em AR)
+SELECT E.Fname, E.Lname
+FROM   EMPLOYEE AS E LEFT JOIN DEPENDENT AS D ON E.Ssn = D.Essn
+WHERE  D.Essn IS NULL;</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">S4</div>
+    <p class="q">Para cada projeto com mais de 2 funcionários: nome, nº de funcionários e total de horas, ordenado do maior para o menor nº de funcionários.</p>
+    <details><summary>Ver solução</summary>
+<pre>SELECT   P.Pname, COUNT(*) AS n_func, SUM(W.Hours) AS total_horas
+FROM     PROJECT AS P JOIN WORKS_ON AS W ON P.Pnumber = W.Pno
+GROUP BY P.Pnumber, P.Pname
+HAVING   COUNT(*) > 2
+ORDER BY n_func DESC;</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">S5</div>
+    <p class="q">Para cada departamento, o nº de funcionários do sexo feminino, mostrando também os departamentos com 0.</p>
+    <details><summary>Ver solução</summary>
+<pre>SELECT   D.Dname, COUNT(E.Ssn) AS n_mulheres
+FROM     DEPARTMENT AS D LEFT JOIN EMPLOYEE AS E
+           ON E.Dno = D.Dnumber AND E.Sex = 'F'
+GROUP BY D.Dnumber, D.Dname;</pre>
+      <p>O filtro <code>Sex = 'F'</code> fica no <code>ON</code>. Se o pusesses no <code>WHERE</code>, as linhas com NULL eram eliminadas e os departamentos com 0 desapareciam. <code>COUNT(E.Ssn)</code> em vez de <code>COUNT(*)</code> dá 0 em vez de 1.</p>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">S6</div>
+    <p class="q">Funcionários que ganham mais do que a média do <b>seu</b> departamento.</p>
+    <details><summary>Ver solução</summary>
+<pre>SELECT E.Fname, E.Lname, E.Salary, E.Dno
+FROM   EMPLOYEE AS E
+WHERE  E.Salary > (SELECT AVG(E2.Salary)
+                   FROM EMPLOYEE AS E2
+                   WHERE E2.Dno = E.Dno);   -- correlacionada: corre para cada E</pre>
+    </details>
+  </div>
+  <div class="ex"><div class="lbl">S7</div>
+    <p class="q">Funcionários que trabalham em <b>todos</b> os projetos do departamento 5 (o exercício F da AR, agora em SQL).</p>
+    <details><summary>Ver solução</summary>
+<pre>SELECT   E.Fname, E.Lname
+FROM     EMPLOYEE AS E
+         JOIN WORKS_ON AS W ON E.Ssn = W.Essn
+         JOIN PROJECT  AS P ON W.Pno = P.Pnumber
+WHERE    P.Dnum = 5
+GROUP BY E.Ssn, E.Fname, E.Lname
+HAVING   COUNT(DISTINCT P.Pnumber) = (SELECT COUNT(*) FROM PROJECT WHERE Dnum = 5);</pre>
+      <p>O <code>WHERE P.Dnum = 5</code> é essencial: sem ele contavas também projetos de outros departamentos.</p>
+    </details>
+  </div>
+</section>
+
+<!-- 7 VIEWS -->
+<section class="topic" id="views">
+  <div class="rel-head"><h2>7 · Views</h2><span class="sig">BD7_SQL_View</span></div>
+  <p>Uma <b>view</b> é uma <b>relação virtual</b> derivada de tabelas base. Não guarda uma segunda cópia dos dados: é uma query com nome. Serve para <b>apresentar</b> dados adaptados a cada aplicação (o nível externo do ANSI/SPARC), para <b>segurança</b> (mostrar só algumas colunas/linhas) e para <b>estruturar</b> queries complexas.</p>
+<pre>CREATE VIEW DEPT_INFO (Dept_name, No_of_emps, Total_sal) AS
+  SELECT Dname, COUNT(*), SUM(Salary)
+  FROM   EMPLOYEE JOIN DEPARTMENT ON Dno = Dnumber
+  GROUP BY Dname;
+
+SELECT * FROM DEPT_INFO WHERE No_of_emps > 3;   -- usa-se como uma tabela
+ALTER VIEW DEPT_INFO AS …;                      -- redefinir
+DROP VIEW DEPT_INFO;                            -- apagar (os dados das tabelas ficam)</pre>
+  <ul>
+    <li><b>Query modification:</b> o SGBD reescreve a query sobre a view numa query sobre as tabelas base.</li>
+    <li><b>View materialization:</b> o SGBD cria uma tabela temporária com o resultado da view e corre a query sobre ela.</li>
+    <li><b>Nested views:</b> views construídas sobre outras views. O livro de referência dos slides desaconselha usá-las em camadas.</li>
+  </ul>
+
+  <h3>Atualizar dados através de uma view</h3>
+  <div class="tbl"><table>
+    <tr><th>É atualizável quando…</th><th>Não é atualizável quando…</th></tr>
+    <tr><td>usa <b>uma só</b> tabela base e inclui a PK e todas as colunas NOT NULL sem DEFAULT</td><td>usa várias tabelas (joins), <code>GROUP BY</code> ou funções de agregação</td></tr>
+  </table></div>
+<pre>CREATE VIEW EMPLOYEE_DEP5 AS
+  SELECT Fname, Lname, Ssn, Dno FROM EMPLOYEE WHERE Dno = 5
+  WITH CHECK OPTION;
+
+INSERT INTO EMPLOYEE_DEP5 VALUES ('Jose', 'Sousa', '312312323', 8);
+-- erro por causa do WITH CHECK OPTION: a linha (Dno = 8) não ia aparecer na view
+-- sem WITH CHECK OPTION era inserida na tabela EMPLOYEE e "desaparecia" da view</pre>
+
+  <div class="trap"><b>Armadilhas de Views</b>
+    <ul>
+      <li>Apagar uma view não apaga dados. Apagar ou alterar dados através de uma view altera a tabela base.</li>
+      <li><code>WITH CHECK OPTION</code> só verifica a condição do <code>WHERE</code> da view em <b>INSERT/UPDATE</b>. Não é um <code>CHECK</code> da tabela.</li>
+      <li>Colunas calculadas (<code>COUNT(*)</code>, <code>SUM(…)</code>) precisam de nome, seja com <code>AS</code> ou com a lista depois do nome da view.</li>
+      <li>A view <code>DEPT_INFO</code> tem <code>GROUP BY</code>, por isso não aceita INSERT, UPDATE nem DELETE.</li>
+    </ul>
+  </div>
+
+  <div class="ex"><div class="lbl">Exercício · Views</div>
+    <p class="q">Cria uma view <code>PROJ_RESUMO</code> com o nome de cada projeto, o nome do departamento que o controla e o total de horas. Depois diz se <code>UPDATE PROJ_RESUMO SET total_horas = 0</code> funciona.</p>
+    <details><summary>Ver solução</summary>
+<pre>CREATE VIEW PROJ_RESUMO (Pname, Dname, total_horas) AS
+  SELECT P.Pname, D.Dname, SUM(W.Hours)
+  FROM   PROJECT AS P
+         JOIN DEPARTMENT AS D ON P.Dnum = D.Dnumber
+         LEFT JOIN WORKS_ON AS W ON W.Pno = P.Pnumber
+  GROUP BY P.Pnumber, P.Pname, D.Dname;</pre>
+      <p>O <code>UPDATE</code> <b>não funciona</b>: a view tem joins e agregação, e o SGBD não consegue saber que linhas base mudar para que a soma dê 0. O <code>LEFT JOIN</code> serve para os projetos sem ninguém aparecerem, com total NULL.</p>
+    </details>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="topic" id="quiz">
+  <div class="rel-head"><h2>Quiz rápido</h2><span class="sig" id="qcount">22 perguntas</span></div>
+  <div class="quiz-card" aria-live="polite">
+    <div class="qhead"><span class="lbl" id="qtopic">—</span><span class="score" id="qscore">0 / 0 certas</span></div>
+    <div class="progress"><i id="qbar"></i></div>
+    <div id="qtext" style="font-weight:600"></div>
+    <div class="opts" id="qopts"></div>
+    <div class="expl" id="qexpl" hidden></div>
+    <div class="btnrow">
+      <button class="btn" id="qnext" type="button" hidden>Próxima</button>
+      <button class="btn ghost" id="qrestart" type="button">Recomeçar</button>
+    </div>
+  </div>
+</section>
+
+<!-- GUIÃO 5 -->
+<section class="topic" id="guiao5">
+  <div class="rel-head"><h2>Correções ao teu guião 5</h2><span class="sig">aula5_submit.md</span></div>
+  <p>Revi as tuas respostas de AR. A maior parte está bem; estas valem a pena ver antes do teste:</p>
+
+  <div class="fix"><span class="tag err">5.1 a · incompleta</span>
+    <p>Ficou com <code>⨝....</code>. Falta juntar com employee:</p>
+<pre>π Pname, Ssn, Fname, Minit, Lname ((project ⨝ Pnumber=Pno works_on) ⨝ Essn=Ssn employee)</pre>
+  </div>
+
+  <div class="fix"><span class="tag err">5.3 d · não responde à pergunta</span>
+    <p>Pede os fármacos da farmacêutica 906 <b>nunca prescritos</b>, mas a tua expressão lista todos os fármacos dela. Falta tirar os que aparecem em <code>presc_farmaco</code>:</p>
+<pre>T = π numRegFarm, nome (σ numRegFarm = 906 (farmaco))
+P = π numRegFarm, nomeFarmaco→nome (σ numRegFarm = 906 (presc_farmaco))
+T − P</pre>
+    <p class="note">Usei os nomes de atributos que tens no 5.3e; confirma com o esquema do racalc.</p>
+  </div>
+
+  <div class="fix"><span class="tag warn">5.1 e · frágil</span>
+    <p>Fazes a diferença sobre (Fname, Minit, Lname). Se houver dois funcionários com o mesmo nome e só um trabalhar em projetos, o outro desaparece. Faz a diferença por Ssn e junta no fim:</p>
+<pre>N = π Ssn (employee) − π Essn→Ssn (works_on)
+π Fname, Minit, Lname (employee ⨝ N)</pre>
+  </div>
+
+  <div class="fix"><span class="tag warn">5.3 e · agrupamento</span>
+    <p>Agrupas por <code>farmaceutica.nome</code>. Se duas farmacêuticas tiverem o mesmo nome, ficam juntas. Mais seguro agrupar por <code>farmacia, numReg, farmaceutica.nome</code>.</p>
+  </div>
+
+  <div class="fix"><span class="tag okk">Bem feitas</span>
+    <p>5.1 b, c, d, f, g, h, i · 5.2 a, b, c, d · 5.3 a, b, c, f. Boa a projeção antes de contar em 5.3f: assim cada médico só conta uma vez por paciente. No 5.2c o join com <code>encomenda</code> não é preciso (o <code>item</code> já tem <code>numEnc</code>), mas não estraga.</p>
+  </div>
+</section>
+
+<footer>
+  Baseado nos slides BD1–BD7 (Carlos Costa, DETI-UA) e nos guiões práticos 1–5 do grupo p1g7. Exercícios novos com soluções escritas por mim; confirma os nomes de atributos no racalc antes de os usar.
+</footer>
+</div>
+
+<script>
+(function(){
+  const Q = [
+    {t:"BD1 · SGBD", q:"Em que nível da arquitetura ANSI/SPARC estão as vistas adaptadas a cada utilizador?", o:["Interno","Conceptual","Externo","Físico"], a:2, e:"Nível externo: cada utilizador vê parte dos dados, apresentada à sua maneira."},
+    {t:"BD1 · SGBD", q:"Independência lógica dos dados significa que…", o:["mudar o armazenamento em disco não afeta o esquema conceptual","mudar o esquema conceptual não afeta os esquemas externos/aplicações","os dados não dependem do SGBD","cada aplicação tem os seus próprios ficheiros"], a:1, e:"A primeira opção é a independência física. A lógica é entre o nível conceptual e o externo."},
+    {t:"BD1 · SGBD", q:"Qual destes modelos NÃO consegue representar N:M sem duplicar dados?", o:["Relacional","Hierárquico","Rede","Orientado a objetos"], a:1, e:"No hierárquico cada filho tem um só pai (1:N); para N:M precisas de duas árvores e duplicas dados."},
+    {t:"BD2 · DER", q:"Numa notação de Chen, como se representa uma participação total?", o:["Linha tracejada","Linha dupla","Losango duplo","Oval duplo"], a:1, e:"Linha dupla = participação total. Losango duplo = relação identificadora; oval duplo = atributo multivalor."},
+    {t:"BD2 · DER", q:"\"As consultas são numeradas para cada médico (consulta 1, 2, 3…)\". Isto indica que Consulta é…", o:["um atributo multivalor de Médico","uma entidade fraca de Médico","uma especialização de Médico","um relacionamento N:M"], a:1, e:"O número só identifica dentro de cada médico: chave parcial, logo entidade fraca. A PK será (médico, num_consulta)."},
+    {t:"BD2 · DER", q:"Funcionário (1,1) — Trabalha — (1,*) Departamento. O que significa?", o:["Cada funcionário trabalha em vários departamentos","Cada departamento tem exatamente um funcionário","Cada funcionário trabalha em exatamente 1 departamento e cada departamento tem pelo menos 1 funcionário","A relação é N:M"], a:2, e:"Em (min,max) o par junto da entidade diz quantas vezes essa entidade participa. É uma 1:N com participação total dos dois lados."},
+    {t:"BD2 · DER", q:"Uma especialização Pessoa → {Professor, Estudante} em que uma pessoa pode ser as duas coisas e pode não ser nenhuma é…", o:["disjunta e total","disjunta e parcial","sobreposta e total","sobreposta e parcial"], a:3, e:"Pode ser as duas → sobreposta. Pode não ser nenhuma → parcial."},
+    {t:"BD2 · DER", q:"Para associar Fármacos prescritos ao relacionamento Consulta (Médico–Paciente) usas…", o:["um atributo multivalor em Paciente","agregação: Consulta passa a entidade associativa","uma especialização de Consulta","um relacionamento recursivo"], a:1, e:"Não se liga uma entidade a um relacionamento diretamente; transforma-se o relacionamento numa entidade associativa."},
+    {t:"BD3 · Relacional", q:"O grau de uma relação (tabela) é…", o:["o número de tuplos","o número de atributos","o número de chaves candidatas","o número de tabelas relacionadas"], a:1, e:"Grau = nº de colunas; cardinalidade = nº de linhas."},
+    {t:"BD3 · Relacional", q:"Uma chave candidata é…", o:["qualquer conjunto de atributos que identifica os tuplos","uma superchave mínima","a chave escolhida como primária","uma chave estrangeira"], a:1, e:"Superchave a que já não podes tirar nenhum atributo sem perder a unicidade."},
+    {t:"BD3 · Relacional", q:"A integridade referencial exige que uma FK…", o:["nunca seja NULL","seja NULL ou corresponda a uma PK existente na relação referenciada","seja também chave primária","seja única"], a:1, e:"Pode ser NULL (participação parcial). Se tiver valor, esse valor tem de existir na tabela referenciada."},
+    {t:"BD3 · Conversão", q:"Num relacionamento 1:N entre Departamento (1) e Funcionário (N), onde fica a FK?", o:["Em Departamento","Em Funcionário","Numa nova tabela","Nas duas tabelas"], a:1, e:"Passo 4: a FK vai para o lado N."},
+    {t:"BD3 · Conversão", q:"Num relacionamento 1:1 Funcionário gere Departamento (departamento com participação total), a FK deve ir para…", o:["Funcionário","Departamento","uma tabela nova obrigatoriamente","qualquer uma, é indiferente"], a:1, e:"Passo 3: escolhe o lado com participação total, assim a FK nunca fica NULL."},
+    {t:"BD3 · Conversão", q:"Um atributo multivalor 'telefones' de Cliente converte-se em…", o:["várias colunas telefone1, telefone2…","uma tabela Cliente_Telefone(id_cliente, telefone) com PK composta","uma coluna VARCHAR com os telefones separados por vírgulas","uma FK em Cliente"], a:1, e:"Passo 6. As outras opções violam a atomicidade ou limitam o número de valores."},
+    {t:"BD3 · Conversão", q:"O método 2 de conversão da especialização (só tabelas das subclasses)…", o:["funciona sempre","só funciona com especialização total, e é recomendado só se for disjunta","só funciona com especialização parcial","obriga a uma tabela para a superclasse"], a:1, e:"Se for parcial, as entidades que não são de nenhuma subclasse não têm onde ficar. Se for sobreposta, duplicas dados."},
+    {t:"BD4 · DDL", q:"Qual destas instruções NÃO existe no SQL Server?", o:["CREATE TYPE","ALTER TABLE … ADD CONSTRAINT","CREATE DOMAIN","DROP TABLE"], a:2, e:"No SQL Server usa-se CREATE TYPE como alternativa (mais limitada) ao CREATE DOMAIN."},
+    {t:"BD4 · DDL", q:"FOREIGN KEY (Super_ssn) REFERENCES EMPLOYEE(Ssn) ON DELETE SET NULL. O que acontece ao apagar um supervisor?", o:["A operação é rejeitada","Os supervisionados são apagados","Os supervisionados ficam com Super_ssn = NULL","Super_ssn passa ao valor por defeito"], a:2, e:"SET NULL põe a FK a NULL nas linhas que apontavam para o tuplo apagado."},
+    {t:"BD4 · DDL", q:"A restrição UNIQUE…", o:["só pode existir uma por tabela","não admite repetidos mas pode ter NULL","é igual a PRIMARY KEY","só se aplica a uma coluna"], a:1, e:"Pode haver várias UNIQUE, compostas ou não. Ao contrário da PK, aceita NULL."},
+    {t:"BD5 · AR", q:"R tem 4 tuplos e S tem 5. Quantos tuplos tem R × S?", o:["9","20","5","depende dos atributos"], a:1, e:"Produto cartesiano: |R|·|S| = 20."},
+    {t:"BD5 · AR", q:"Que operação usas para \"fármacos prescritos por TODOS os médicos\"?", o:["União","Semi-join","Divisão","Left outer join"], a:2, e:"\"Todos\" é o sinal da divisão: π farmaco, medico (Prescreve) ÷ π num_func (Medico)."},
+    {t:"BD5 · AR", q:"Num R ⟕ S, um tuplo de R sem correspondência em S…", o:["é descartado","aparece com os atributos de S a NULL","aparece com os atributos de R a NULL","gera um erro"], a:1, e:"Left outer join mantém todos os de R e preenche os de S com NULL."},
+    {t:"BD5 · AR", q:"Para fazer R ∪ S é preciso que…", o:["R e S tenham a mesma cardinalidade","R e S tenham o mesmo nº de atributos com domínios compatíveis","R e S tenham a mesma chave primária","R e S não tenham tuplos em comum"], a:1, e:"Compatibilidade de união. O mesmo vale para ∩ e −."},
+    {t:"BD6 · SQL DML", q:"Onde se põe a condição \"só departamentos com mais de 5 funcionários\"?", o:["WHERE COUNT(*) > 5","HAVING COUNT(*) > 5","GROUP BY COUNT(*) > 5","ORDER BY COUNT(*) > 5"], a:1, e:"O WHERE filtra linhas antes de agrupar e não aceita agregações. O HAVING filtra grupos."},
+    {t:"BD6 · SQL DML", q:"SELECT * FROM EMPLOYEE WHERE Super_ssn = NULL devolve…", o:["os funcionários sem supervisor","todos os funcionários","nenhuma linha","um erro de sintaxe"], a:2, e:"Qualquer comparação com NULL dá UNKNOWN. Tem de ser IS NULL."},
+    {t:"BD6 · SQL DML", q:"Numa tabela com 10 linhas em que a coluna Super_ssn tem 3 NULL, COUNT(*) e COUNT(Super_ssn) dão…", o:["10 e 10","7 e 10","10 e 7","7 e 7"], a:2, e:"COUNT(*) conta linhas; COUNT(coluna) ignora NULL."},
+    {t:"BD6 · SQL DML", q:"Salary > ALL (SELECT Salary FROM EMPLOYEE WHERE Dno = 5) significa…", o:["maior do que algum salário do dept. 5","maior do que o maior salário do dept. 5","igual a algum salário do dept. 5","maior do que a média do dept. 5"], a:1, e:"ALL tem de ser verdade para todos os valores, logo tem de ser maior do que o máximo. Com ANY bastava ser maior do que o mínimo."},
+    {t:"BD6 · SQL DML", q:"Uma subquery correlacionada…", o:["corre uma única vez","usa colunas da query exterior e corre uma vez por cada linha exterior","só pode aparecer no FROM","não pode usar EXISTS"], a:1, e:"Por exemplo, WHERE E.Salary > (SELECT AVG(…) … WHERE E2.Dno = E.Dno)."},
+    {t:"BD7 · Views", q:"Uma view…", o:["guarda uma cópia dos dados num ficheiro próprio","é uma relação virtual definida por uma query sobre tabelas base","só pode ser lida, nunca atualizada","é o mesmo que um índice"], a:1, e:"Não há um segundo armazenamento físico. Algumas views simples até aceitam INSERT/UPDATE."},
+    {t:"BD7 · Views", q:"Qual destas views é, em geral, atualizável?", o:["Uma view com JOIN de duas tabelas","Uma view com GROUP BY e SUM","Uma view sobre uma só tabela que inclui a PK e as colunas NOT NULL sem DEFAULT","Nenhuma view é atualizável"], a:2, e:"Joins e agregações tornam a view não atualizável."},
+    {t:"BD7 · Views", q:"Na view EMPLOYEE_DEP5 (WHERE Dno = 5 WITH CHECK OPTION), inserir um funcionário com Dno = 8…", o:["é inserido e aparece na view","é rejeitado","é inserido com Dno = 5","apaga a view"], a:1, e:"O WITH CHECK OPTION obriga as linhas inseridas ou alteradas a cumprir o WHERE da view."}
+  ];
+  let i=0, right=0, answered=0;
+  const $=id=>document.getElementById(id);
+  function render(){
+    const it=Q[i];
+    $('qtopic').textContent=`${i+1}/${Q.length} · ${it.t}`;
+    $('qtext').textContent=it.q;
+    $('qbar').style.width=`${(i/Q.length)*100}%`;
+    const box=$('qopts'); box.innerHTML='';
+    it.o.forEach((txt,k)=>{
+      const b=document.createElement('button'); b.type='button'; b.className='opt'; b.id=`q${i}o${k}`; b.textContent=txt;
+      b.addEventListener('click',()=>pick(k)); box.appendChild(b);
+    });
+    $('qexpl').hidden=true; $('qnext').hidden=true;
+  }
+  function pick(k){
+    const it=Q[i]; const btns=[...$('qopts').children];
+    btns.forEach(b=>b.disabled=true);
+    btns[it.a].classList.add('right');
+    answered++;
+    if(k===it.a){right++;} else {btns[k].classList.add('wrong');}
+    $('qexpl').hidden=false;
+    $('qexpl').innerHTML=(k===it.a?'<b>Certo.</b> ':'<b>Errado.</b> ')+it.e;
+    $('qscore').textContent=`${right} / ${answered} certas`;
+    $('qnext').hidden=false;
+    $('qnext').textContent = i===Q.length-1 ? 'Ver resultado' : 'Próxima';
+    $('qnext').focus();
+  }
+  function finish(){
+    $('qbar').style.width='100%';
+    $('qtopic').textContent='Resultado';
+    const pct=Math.round(right/Q.length*100);
+    $('qtext').textContent=`${right} de ${Q.length} (${pct}%). ${pct>=80?'Estás pronto, revê só as caixas amarelas.':pct>=50?'Quase: volta às secções onde falhaste e repete.':'Ainda há trabalho: segue o plano e repete o quiz amanhã.'}`;
+    $('qopts').innerHTML=''; $('qexpl').hidden=true; $('qnext').hidden=true;
+  }
+  $('qnext').addEventListener('click',()=>{ if(i<Q.length-1){i++;render();} else finish(); });
+  $('qrestart').addEventListener('click',()=>{i=0;right=0;answered=0;$('qscore').textContent='0 / 0 certas';render();});
+  $('qcount').textContent=`${Q.length} perguntas`;
+  render();
+})();
+</script>
+
+</body></html>
