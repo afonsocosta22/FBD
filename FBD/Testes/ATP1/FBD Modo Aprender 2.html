@@ -1,0 +1,321 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FBD Modo Aprender 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: um cartão de cada vez, ao centro; a explicação desdobra-se por baixo da resposta como a página de um caderno */
+:root{
+  --bg:#F2EFE8; --paper:#FFFFFF; --ink:#1D2321; --muted:#61706A; --line:#DCD8CE;
+  --accent:#1F5E8C; --accent-soft:#E2ECF5; --hl:#FFE27A; --hl-ink:#3A2F00;
+  --ok:#1E7B45; --ok-soft:#E3F4E9; --bad:#B3261E; --bad-soft:#FBE7E5; --code:#F1EEE6;
+  --f-d:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-b:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-m:"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121614; --paper:#1A201E; --ink:#E4EAE7; --muted:#9AA8A2; --line:#2B3431;
+  --accent:#7DB6E8; --accent-soft:#1B2C3B; --hl:#5A4A0C; --hl-ink:#FBEFB9;
+  --ok:#6ED69A; --ok-soft:#14301F; --bad:#FF958B; --bad-soft:#3A1715; --code:#212825; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614; --paper:#1A201E; --ink:#E4EAE7; --muted:#9AA8A2; --line:#2B3431;
+  --accent:#7DB6E8; --accent-soft:#1B2C3B; --hl:#5A4A0C; --hl-ink:#FBEFB9;
+  --ok:#6ED69A; --ok-soft:#14301F; --bad:#FF958B; --bad-soft:#3A1715; --code:#212825; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-b);
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 80px}
+h1,h2{font-family:var(--f-d);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(1.9rem,6vw,2.7rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.25rem;font-weight:600}
+.lbl{font:600 .75rem var(--f-m);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+p{margin:.5rem 0}
+code{font-family:var(--f-m);font-size:.86em;background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+.btn{font:700 1rem var(--f-b);padding:10px 18px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--paper);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:focus-visible,.chip:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.chip{font:600 .9rem var(--f-b);padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip .n{font:.75rem var(--f-m);color:var(--muted);margin-left:4px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.chip.on .n{color:inherit;opacity:.8}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0 16px}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.qtext{font:700 1.15rem/1.45 var(--f-b);margin-bottom:14px}
+.opts{display:grid;gap:9px}
+.opt{display:flex;gap:10px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer;width:100%}
+.opt .k{font:600 .82rem var(--f-m);color:var(--muted);padding-top:3px;min-width:1.2em}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.mono{font-family:var(--f-m);font-size:.9rem;overflow-wrap:anywhere}
+.verdict{margin-top:16px;font:800 1.2rem var(--f-d)}
+.verdict.ok{color:var(--ok)} .verdict.no{color:var(--bad)}
+.ex{margin-top:10px;display:grid;gap:12px}
+.blk{border-left:3px solid var(--line);padding:2px 0 2px 14px}
+.blk h3{margin:0 0 2px;font:600 .74rem var(--f-m);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.blk.idea{border-color:var(--accent)}
+.blk.trap{border:0;background:var(--hl);color:var(--hl-ink);border-radius:9px;padding:9px 13px}
+.blk.trap h3{color:inherit;opacity:.85}
+.blk.tip{border-color:var(--ok)}
+table.mini{border-collapse:collapse;font-size:.92rem;margin-top:4px}
+table.mini td,table.mini th{border:1px solid var(--line);padding:4px 9px;text-align:left}
+table.mini th{font:600 .72rem var(--f-m);text-transform:uppercase;color:var(--muted)}
+.tw{overflow-x:auto}
+.next{margin-top:16px}
+.hint{font-size:.8rem;color:var(--muted)}
+.end .big{font:800 clamp(2.4rem,9vw,3.6rem) var(--f-d);line-height:1}
+.list{display:grid;gap:6px;margin-top:10px;padding:0;list-style:none}
+.list li{background:var(--bg);border-radius:8px;padding:8px 12px;font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lbl">Fundamentos de Base de Dados · ATP1</div>
+  <h1>Modo aprender · nível difícil</h1>
+  <p>Perguntas novas e mais traiçoeiras: expressões para analisar, tabelas para contar à mão e frases com a palavra trocada. A explicação aparece sempre depois de responderes. No fim tens a nota em /20, com e sem penalizações.</p>
+  <div class="lbl" style="margin-top:14px">Escolhe o tema</div>
+  <div class="chips" id="chips"></div>
+  <div id="stage"></div>
+</div>
+<script>
+const TOPICS = ["SGBD e Modelos","DER","DER → Tabelas","Modelo Relacional","SQL DDL","Álgebra Relacional","SQL","Views"];
+const VF=["Verdadeiro","Falso"];
+const Q = [
+// ───────── SGBD e Modelos
+{tp:"SGBD e Modelos",q:`Acrescentar uma coluna nova a uma tabela sem ter de alterar as vistas e as aplicações que já existem é um exemplo de…`,o:["Independência física","Independência lógica","Integridade de entidade","Atomicidade"],a:1,
+ i:`Mexeste no <b>esquema conceptual</b> (a tabela ganhou uma coluna), mas o nível <b>externo</b> (vistas e aplicações) não sentiu nada. Conceptual → externo = <b>independência lógica</b>.`,
+ t:`A diferença está em ONDE mexeste: índices e ficheiros → física; tabelas e colunas → lógica.`,
+ m:`Interno →(física)→ Conceptual →(lógica)→ Externo`},
+{tp:"SGBD e Modelos",q:`Pela regra da "não subversão" de Codd, se existir uma linguagem de baixo nível (registo a registo), ela não pode contornar as restrições de integridade.`,o:VF,a:0,
+ i:`Regra 12: ninguém pode "dar a volta" às regras de integridade e segurança usando uma linguagem mais primitiva. Se a BD diz que a PK é única, não há porta das traseiras para inserir um duplicado.`,
+ m:`Não subversão = não há batota pelas traseiras.`},
+{tp:"SGBD e Modelos",q:`A regra do "acesso garantido" diz que qualquer valor da BD se obtém com: nome da tabela + valor da chave primária + nome da coluna.`,o:VF,a:0,
+ i:`Regra 2 de Codd. Tabela (onde) + PK (que linha) + coluna (que campo) = exatamente uma célula. Não precisas de saber posições em disco nem ponteiros.`,
+ ex:`EMPLOYEE · Ssn = '123' · Salary → o salário desse funcionário.`},
+{tp:"SGBD e Modelos",q:`No modelo de rede, cada "set" representa um relacionamento N:M entre dois tipos de registo.`,o:VF,a:1,
+ i:`Cada <b>set</b> é um relacionamento <b>1:N</b> (um dono, vários membros). A vantagem do modelo de rede é que o mesmo registo pode estar em <b>vários sets</b>, e é assim que se constrói o "grafo".`,
+ t:`Rede ≠ N:M direto. São vários 1:N cruzados.`},
+{tp:"SGBD e Modelos",q:`O nível conceptual da arquitetura ANSI/SPARC é da responsabilidade dos utilizadores finais.`,o:VF,a:1,
+ i:`<b>Externo</b> → utilizadores finais (e programadores de aplicações).<br><b>Conceptual</b> → administradores da BD (DBA) e programadores de aplicações.<br><b>Interno</b> → programadores do próprio SGBD.`,
+ m:`Quanto mais "para dentro", mais técnico é quem trata do nível.`},
+{tp:"SGBD e Modelos",q:`Entre os metadados de um SGBD está a informação sobre que dados estão a ser usados e por quem (locks).`,o:VF,a:0,
+ i:`O slide do BD1 lista nos metadados: descritores de objetos (tabelas, utilizadores, vistas, índices…), <b>informação sobre dados em uso e por quem (locks)</b>, schemas e mappings.`},
+// ───────── DER
+{tp:"DER",q:`Docente 1:N Disciplina (um docente leciona várias disciplinas). Aluno N:M Disciplina com nota. O Aluno tem um atributo multivalor "emails". Quantas tabelas gera, no mínimo, a conversão?`,o:["3","4","5","6"],a:2,
+ i:`Conta passo a passo:<br>• 3 entidades → <b>3</b> tabelas (Docente, Disciplina, Aluno)<br>• 1:N → <b>0</b> tabelas novas (só uma FK em Disciplina)<br>• N:M → <b>+1</b> (Inscricao com a nota)<br>• multivalor → <b>+1</b> (Aluno_Email)<br>Total: <b>5</b>.`,
+ m:`Tabelas novas só nascem de: N:M, multivalor, n-ário (e entidades, claro). 1:1 e 1:N são só FKs.`},
+{tp:"DER",q:`Uma entidade fraca participa sempre de forma total no seu relacionamento identificador.`,o:VF,a:0,
+ i:`A fraca não existe sem a dona: uma "sessão 3" sem aula não faz sentido. Por isso, do lado da fraca, a participação é <b>sempre total</b> (linha dupla).`,
+ ex:`Aula —1— «Tem» ═N═ [[Sessão]]`},
+{tp:"DER",q:`"Cada funcionário é supervisionado por, no máximo, um funcionário; um funcionário pode supervisionar vários." Que tipo de relacionamento é?`,o:["Binário N:M","Recursivo 1:N","Recursivo N:M","Ternário"],a:1,
+ i:`A mesma entidade (Funcionário) nos dois lados → <b>recursivo</b>. Um supervisor tem vários supervisionados, e cada um tem no máximo um supervisor → <b>1:N</b>. É <b>assimétrico</b>, por isso indicam-se os papéis (supervisor / supervisionado).`,
+ ex:`No relacional: EMPLOYEE(Ssn, …, Super_ssn → EMPLOYEE). A FK aponta para a própria tabela.`},
+{tp:"DER",q:`Uma especialização pode ser, ao mesmo tempo, disjunta e parcial.`,o:VF,a:0,
+ i:`São duas escolhas independentes, por isso há 4 combinações possíveis. Disjunta + parcial = no máximo uma subclasse, e pode não ser nenhuma.`,
+ ex:`Veículo → Carro | Mota (disjunta), mas também há camiões e bicicletas que não estão em nenhuma subclasse (parcial).`},
+{tp:"DER",q:`Fornecedor fornece Peça para Projeto, com quantidade (ternário). Na conversão…`,o:["FK de Peça em Fornecedor","Tabela nova com as 3 chaves como FK + quantidade; PK normalmente as 3","Três tabelas novas, uma por par","A quantidade fica em Peça"],a:1,
+ i:`Passo 7 (n-ário): cria-se uma <b>tabela nova</b> com as PKs dos participantes como FKs. A PK é normalmente a <b>combinação delas</b>, e os atributos do relacionamento também vão para lá.`,
+ ex:`Supply(<u>Sname</u>→Supplier, <u>Proj_name</u>→Project, <u>Part_no</u>→Part, Quantity)`,
+ t:`Partir num conjunto de binários pode perder informação (deixas de saber que peça foi para que projeto por qual fornecedor).`},
+{tp:"DER",q:`Na conversão para o relacional, os atributos derivados (ex.: idade) são normalmente guardados como colunas.`,o:VF,a:1,
+ i:`Se se calcula a partir de outro (data_nasc), não se guarda. Calcula-se quando é preciso. Guardar dava dados que ficam desatualizados sozinhos (a idade muda todos os anos).`},
+{tp:"DER",q:`Funcionário (1,1) —Trabalha_Para— (0,N) Departamento. O que significa?`,o:["Cada funcionário está em 0 ou N departamentos","Cada funcionário está em exatamente 1 departamento; um departamento pode ter 0 ou vários funcionários","Cada departamento tem exatamente 1 funcionário","É uma relação N:M"],a:1,
+ i:`Em (min,max), o par fica <b>junto da entidade</b> e diz quantas vezes ESSA entidade participa:<br>• Funcionário (1,1) → participa no mínimo 1 e no máximo 1 vez → <b>exatamente 1 departamento</b>, total.<br>• Departamento (0,N) → pode ter 0 funcionários ou muitos → parcial.`,
+ t:`Em Chen os números ficam do lado OPOSTO; em (min,max) ficam do PRÓPRIO lado. Isto troca muita gente.`},
+{tp:"DER",q:`"Um médico dá várias consultas; cada consulta é dada por um único médico; todo o médico tem pelo menos uma consulta." Par "Médico – dá": cardinalidade | obrigatoriedade?`,o:["1 | Sim","1 | Não","N | Sim","N | Não"],a:0,
+ i:`1) "Uma consulta liga-se a quantos médicos?" → <b>1</b>.<br>2) "Todo o médico participa?" → sim, tem pelo menos uma consulta → <b>Sim</b>.`,
+ m:`Cardinalidade: pergunta a partir do OUTRO lado. Obrigatoriedade: pergunta sobre ESTE lado.`},
+{tp:"DER",q:`Mesmo enunciado (as consultas são numeradas por médico). Par "Consulta – dá"?`,o:["1 | Sim","1 | Não","N | Sim","N | Não"],a:2,
+ i:`1) "Um médico liga-se a quantas consultas?" → <b>N</b>.<br>2) "Toda a consulta participa?" → sim. Além disso é <b>fraca</b> (numerada por médico), e uma fraca é sempre total → <b>Sim</b>.`},
+// ───────── DER → Tabelas
+{tp:"DER → Tabelas",q:`Sessão é fraca de Aula (numerada por aula), e Presença é fraca de Sessão (numerada por sessão). Qual é a PK de Presença?`,o:["num_presenca","(num_sessao, num_presenca)","(cod_aula, num_sessao, num_presenca)","(cod_aula, num_presenca)"],a:2,
+ i:`Cada fraca herda a PK <b>completa</b> da dona. A PK da Sessão é (cod_aula, num_sessao). Logo a da Presença é <b>(cod_aula, num_sessao, num_presenca)</b>, e a FK para Sessão é composta (cod_aula, num_sessao).`,
+ m:`As fracas em cadeia vão acumulando chaves, como apelidos de família.`},
+{tp:"DER → Tabelas",q:`Num relacionamento 1:N, os atributos do relacionamento vão para a tabela do lado 1.`,o:VF,a:1,
+ i:`Vão para o lado <b>N</b>, junto com a FK. Cada linha do lado N tem um único par, por isso o valor do relacionamento cabe lá sem repetir.`,
+ ex:`Departamento 1:N Funcionário com "data_entrada" → Funcionario(Ssn, …, Dno, data_entrada).`},
+{tp:"DER → Tabelas",q:`Funcionário trabalha em Projeto (N:M). Um funcionário pode trabalhar no mesmo projeto várias vezes, em datas diferentes, e regista-se a data e as horas. Qual é a PK de Trabalha?`,o:["(Essn, Pno)","(Essn, Pno, data)","(Essn, Pno, horas)","(data)"],a:1,
+ i:`Com (Essn, Pno) só, o mesmo funcionário no mesmo projeto em dias diferentes <b>repetia a PK</b>. Como é a data que distingue as várias vezes, ela entra na PK.`,
+ t:`Lê sempre se o enunciado diz "pode repetir" (reinscrever-se, requisitar o mesmo livro outra vez…). Se sim, a data entra na PK.`},
+{tp:"DER → Tabelas",q:`Pessoa 1:1 Cacifo, com participação PARCIAL dos dois lados (nem todas as pessoas têm cacifo e nem todos os cacifos estão atribuídos). Qual é a solução aceite?`,o:["FK num dos lados (com UNIQUE), ou uma tabela nova só para a atribuição","É impossível representar","Juntar as duas entidades numa só tabela","Usar um atributo multivalor"],a:0,
+ i:`A regra do slide é pôr a FK no lado com participação total. Se nenhum lado é total, qualquer escolha deixa NULLs. As duas opções aceites são: FK num dos lados (com <b>UNIQUE</b>, para continuar a ser 1:1) ou, como diz a nota do slide, <b>uma tabela nova</b> como num N:M.`,
+ m:`1:1 → FK no lado TOTAL. Sem lado total → FK com UNIQUE ou tabela à parte.`},
+// ───────── RELACIONAL
+{tp:"Modelo Relacional",q:`Uma relação pode ter várias chaves candidatas, mas só uma chave primária.`,o:VF,a:0,
+ i:`Podes ter NMec, Email e CC todos únicos → 3 candidatas. Escolhes <b>uma</b> para PK, e as outras ficam chaves únicas (UNIQUE).`},
+{tp:"Modelo Relacional",q:`Uma chave estrangeira pode referenciar a própria tabela onde está definida.`,o:VF,a:0,
+ i:`É o caso dos relacionamentos <b>recursivos</b>: EMPLOYEE.Super_ssn → EMPLOYEE.Ssn. É por isso que a auto-junção precisa de ρ (duas "cópias" da mesma tabela).`},
+{tp:"Modelo Relacional",q:`R(A, B, C) tem os tuplos (1,x,a), (2,x,b), (3,y,a). Olhando só para estes dados, que conjuntos podiam ser chaves candidatas?`,o:["Só {A}","{A} e {B, C}","{A}, {B} e {C}","Só {A, B, C}"],a:1,
+ i:`Testa cada um:<br>• {A}: 1, 2, 3, todos diferentes → identifica ✔ (e é mínima)<br>• {B}: x, x, y → repete ✘ · {C}: a, b, a → repete ✘<br>• {B, C}: (x,a), (x,b), (y,a), todos diferentes ✔, e nenhum sozinho chega → mínima ✔<br>• {A, B} identifica mas não é mínima (o A já chega).`,
+ t:`Na vida real as chaves decidem-se pelo SIGNIFICADO (regras do negócio), não só pelos dados de exemplo. Neste tipo de pergunta, segues os dados.`},
+{tp:"Modelo Relacional",q:`Numa relação podem existir dois tuplos exatamente iguais, desde que tenham chaves primárias diferentes.`,o:VF,a:1,
+ i:`Se as PKs são diferentes, os tuplos <b>não são</b> iguais. A frase contradiz-se. Numa relação (conjunto), todos os tuplos são distintos.`,
+ t:`Frases que se contradizem a si próprias são um truque clássico das V/F.`},
+{tp:"Modelo Relacional",q:`Uma chave estrangeira tem de ter o mesmo nome do atributo que referencia.`,o:VF,a:1,
+ i:`O nome pode ser qualquer um: Dno → Dnumber, Super_ssn → Ssn, Essn → Ssn. Tem de ter um <b>tipo/domínio compatível</b>, mas não o mesmo nome.`,
+ t:`No teste de 2022: "a FK pode ser de tipo DIFERENTE da PK" é Falso. O nome pode mudar, o tipo não.`},
+{tp:"Modelo Relacional",q:`Uma FK pode referenciar uma chave única (UNIQUE) em vez da chave primária.`,o:VF,a:0,
+ i:`O slide do BD4: "uma chave estrangeira deve referenciar uma chave primária <b>ou única</b>". O que importa é o valor referenciado identificar uma só linha.`},
+// ───────── DDL
+{tp:"SQL DDL",q:`EMPLOYEE tem FK Dno → DEPARTMENT, e DEPARTMENT tem FK Mgr_ssn → EMPLOYEE. Como se criam?`,o:["Primeiro EMPLOYEE com todas as FKs, depois DEPARTMENT","Primeiro DEPARTMENT com todas as FKs, depois EMPLOYEE","Criar as duas tabelas sem uma das FKs e depois ALTER TABLE … ADD CONSTRAINT … FOREIGN KEY","É impossível em SQL"],a:2,
+ i:`Uma FK só pode apontar para uma tabela que <b>já existe</b>. Numa referência circular, nenhuma pode ser criada primeiro com as FKs todas. Solução: crias as tabelas (pelo menos uma sem a FK) e acrescentas a FK depois:<br><code>ALTER TABLE EMPLOYEE ADD CONSTRAINT fk_dept FOREIGN KEY (Dno) REFERENCES DEPARTMENT(Dnumber);</code>`},
+{tp:"SQL DDL",q:`Com ON UPDATE CASCADE na FK Dno, se o Dnumber de um departamento mudar de 5 para 7, os funcionários passam automaticamente a ter Dno = 7.`,o:VF,a:0,
+ i:`ON UPDATE diz o que acontece aos filhos quando a <b>chave do pai muda</b>. CASCADE → os filhos acompanham a mudança.`,
+ m:`ON DELETE = o pai desapareceu. ON UPDATE = o pai mudou de "número".`},
+{tp:"SQL DDL",q:`Uma FK pode ter, ao mesmo tempo, NOT NULL e ON DELETE SET NULL.`,o:VF,a:1,
+ i:`É contraditório: o SET NULL quer meter NULL na FK, e o NOT NULL proíbe-o. O DELETE do pai acabava por falhar.`,
+ t:`Igual a "SET NULL numa FK que faz parte da PK": também é impossível, porque a PK nunca é NULL.`},
+{tp:"SQL DDL",q:`DECIMAL(5,2) aceita, no máximo, que valor?`,o:["99999.99","999.99","5.2","99.999"],a:1,
+ i:`DECIMAL(p,s): <b>p = total de dígitos</b>, <b>s = dígitos depois da vírgula</b>. (5,2) → 5 dígitos, 2 decimais → 3 antes da vírgula → <b>999.99</b>.`,
+ ex:`Salary DECIMAL(10,2) → até 99 999 999.99`},
+{tp:"SQL DDL",q:`ALTER TABLE EMPLOYEE ADD nif INT; — as linhas que já existiam ficam com NULL na coluna nif.`,o:VF,a:0,
+ i:`A coluna nova aparece em todas as linhas e, sem DEFAULT, fica <b>NULL</b>. (É por isso que não podes acrescentar uma coluna NOT NULL sem DEFAULT a uma tabela com dados.)`},
+{tp:"SQL DDL",q:`Para mais tarde conseguires apagar facilmente uma restrição CHECK, deves…`,o:["Pô-la dentro de um comentário","Dar-lhe um nome com CONSTRAINT nome CHECK (…)","Declará-la como UNIQUE","Criá-la com CREATE TYPE"],a:1,
+ i:`O <code>ALTER TABLE … DROP CONSTRAINT nome</code> precisa do <b>nome</b>. Se não lho deres, o SQL Server inventa um (tipo CK__Premium__desc__4AB8…) e tens de o ir procurar.`},
+{tp:"SQL DDL",q:`Uma coluna CHAR(10) com o valor 'Ana' ocupa sempre o espaço de 10 caracteres.`,o:VF,a:0,
+ i:`<b>CHAR(n)</b> é de tamanho <b>fixo</b>: completa com espaços até n. <b>VARCHAR(n)</b> é variável: guarda só o que precisa, até n.`,
+ m:`CHAR para coisas de tamanho fixo (NIF, código postal). VARCHAR para nomes e moradas.`},
+// ───────── AR
+{tp:"Álgebra Relacional",q:`EMPLOYEE tem 8 funcionários distribuídos por 3 departamentos. Quantos tuplos tem π Dno (employee)?`,o:["8","3","1","11"],a:1,
+ i:`A π fica só com a coluna Dno e <b>elimina os repetidos</b>. Há 3 departamentos distintos → <b>3</b> tuplos.`,
+ t:`Em SQL, SELECT Dno FROM EMPLOYEE dava 8 linhas (com repetidos). Só com DISTINCT dava 3.`},
+{tp:"Álgebra Relacional",q:`R(A,B) tem 3 tuplos e S(B,C) tem 2, sem nenhum valor de B em comum. Quantos tuplos têm R ⨝ S e R ⟕ S?`,o:["0 e 0","0 e 3","6 e 3","3 e 3"],a:1,
+ i:`<b>⨝</b>: só ficam as linhas com par → nenhuma tem → <b>0</b>.<br><b>⟕</b>: ficam TODAS as de R; como nenhuma tem par, ficam com C = NULL → <b>3</b>.`,
+ m:`⨝ = só os casais. ⟕ = toda a gente da esquerda, com ou sem par.`},
+{tp:"Álgebra Relacional",q:`R ∩ S pode ser escrita como R − (R − S).`,o:VF,a:0,
+ i:`R − S = o que está em R mas não em S. Se tirares isso a R, sobra o que está em R <b>e</b> em S = R ∩ S. A interseção não é uma operação "básica": consegue-se com a diferença.`,
+ ex:`R = {1,2,3}, S = {2,3,4} → R − S = {1} → R − {1} = {2,3} = R ∩ S ✔`},
+{tp:"Álgebra Relacional",q:`Qual devolve o nome dos departamentos cuja média salarial é superior a 30000?`,o:["γ Dname; avg(Salary)→m (σ Salary>30000 (employee ⨝ Dno=Dnumber department))","π Dname (σ m>30000 (γ Dno, Dname; avg(Salary)→m (employee ⨝ Dno=Dnumber department)))","π Dname (σ Salary>30000 (department))","σ avg(Salary)>30000 (employee)"],a:1,
+ i:`Primeiro <b>agrupas e calculas</b> a média (γ), depois <b>filtras pela média</b> (σ por fora). É o "HAVING" da AR.`,
+ t:`A opção 1 filtra ANTES (média só dos que ganham mais de 30000 — é outra pergunta!). A ordem σ-antes vs σ-depois do γ muda tudo.`,
+ m:`Filtrar linhas → σ dentro. Filtrar grupos → σ fora do γ.`},
+{tp:"Álgebra Relacional",q:`σ Salary>30000 (π Fname, Lname (employee)) é uma expressão válida.`,o:VF,a:1,
+ i:`Lê de dentro para fora: a π fica só com Fname e Lname. Depois, o σ tenta usar Salary, que <b>já não existe</b> → inválida.<br>A ordem certa: π Fname, Lname (σ Salary>30000 (employee)).`,
+ m:`Regra de ouro: filtra (σ) primeiro, corta colunas (π) no fim.`},
+{tp:"Álgebra Relacional",q:`O que devolve π Pname (project ⨝ Pnumber=Pno (σ Essn='123' (works_on)))?`,o:["Os projetos onde o funcionário 123 NÃO trabalha","Os nomes dos projetos onde o funcionário 123 trabalha","O número de projetos do funcionário 123","Todos os projetos"],a:1,
+ i:`De dentro para fora:<br>1) σ Essn='123' → as linhas do works_on do funcionário 123<br>2) ⨝ com project → vai buscar os dados desses projetos<br>3) π Pname → só os nomes.`,
+ m:`Lê sempre de DENTRO para FORA, como numa função matemática.`},
+{tp:"Álgebra Relacional",q:`O semi-join R ⋉ S devolve as colunas de R e de S dos tuplos que têm correspondência.`,o:VF,a:1,
+ i:`O semi-join devolve <b>só as colunas de R</b>, dos tuplos de R que têm par em S: R ⋉ S = π<sub>R</sub>(R ⨝ S). Serve para "filtrar R pelos que existem em S".`},
+{tp:"Álgebra Relacional",q:`"Funcionários que trabalham em pelo menos um projeto em Aveiro, mas cujo departamento não tem nenhuma localização em Aveiro." Qual é a estrutura certa?`,o:["A ∪ B","A ∩ B","A − B, com A = Ssn de quem trabalha em projetos de Aveiro e B = Ssn de quem é de departamentos com local em Aveiro","A ÷ B"],a:2,
+ i:`"…MAS NÃO…" → <b>diferença</b>. A = os que cumprem a primeira parte; B = os que cumprem a segunda (a que deve ser excluída). A − B, sempre sobre Ssn, e no fim um join com employee para os nomes.`,
+ ex:`Foi o teu 5.1i do guião: estava certo assim.`},
+{tp:"Álgebra Relacional",q:`A junção natural entre duas relações sem nenhum atributo com o mesmo nome é equivalente ao produto cartesiano.`,o:VF,a:0,
+ i:`A junção natural iguala as colunas com o mesmo nome. Se não há nenhuma, não há condição → junta <b>tudo com tudo</b> = produto cartesiano.`,
+ t:`Foi o erro do teu exercício do supervisor: renomeaste tudo e fizeste ⨝ sem condição → produto cartesiano disfarçado.`},
+// ───────── SQL
+{tp:"SQL",q:`SELECT Dno, AVG(Salary) FROM EMPLOYEE WHERE Salary > 30000 GROUP BY Dno; — o que calcula?`,o:["A média salarial de cada departamento","A média, por departamento, apenas dos funcionários que ganham mais de 30000","Os departamentos com média superior a 30000","Erro de sintaxe"],a:1,
+ i:`O WHERE corre <b>antes</b> do GROUP BY: primeiro tira quem ganha ≤ 30000, depois agrupa e faz a média do que sobrou.`,
+ t:`"Departamentos com média > 30000" seria HAVING AVG(Salary) > 30000, sem o WHERE.`},
+{tp:"SQL",q:`SELECT Fname FROM EMPLOYEE WHERE Ssn NOT IN (SELECT Super_ssn FROM EMPLOYEE); — a coluna Super_ssn tem alguns NULL. O que devolve?`,o:["Os funcionários que não supervisionam ninguém","Todos os funcionários","Nenhuma linha (resultado vazio)","Erro"],a:2,
+ i:`<code>x NOT IN (a, b, NULL)</code> = x≠a AND x≠b AND <b>x≠NULL</b>. O x≠NULL dá UNKNOWN, por isso a condição nunca é TRUE → <b>vazio</b>.<br>Solução: <code>WHERE Super_ssn IS NOT NULL</code> dentro da subquery, ou usar NOT EXISTS.`,
+ m:`NOT IN + NULL = armadilha. NOT EXISTS é seguro.`},
+{tp:"SQL",q:`WHERE Salary > ALL (SELECT Salary FROM EMPLOYEE WHERE Dno = 5) significa…`,o:["Maior do que algum salário do dept 5","Maior do que o maior salário do dept 5","Maior do que a média do dept 5","Igual a algum salário do dept 5"],a:1,
+ i:`<b>ALL</b>: tem de ser maior do que TODOS → maior do que o <b>máximo</b>.<br><b>ANY</b>: basta ser maior do que UM → maior do que o <b>mínimo</b>.`,
+ m:`= ANY é o mesmo que IN.`},
+{tp:"SQL",q:`Uma subquery correlacionada é executada uma vez para cada linha da query exterior.`,o:VF,a:0,
+ i:`<b>Correlacionada</b> = usa colunas da query de fora (ex.: <code>WHERE E2.Dno = E.Dno</code>), por isso tem de ser recalculada para cada linha de fora.<br><b>Não correlacionada</b> = não depende de fora → corre <b>uma só vez</b>.`},
+{tp:"SQL",q:`DEPARTMENT LEFT JOIN EMPLOYEE, agrupado por departamento: um departamento sem funcionários aparece com COUNT(*) = 1. O que usar para dar 0?`,o:["COUNT(DISTINCT *)","COUNT(E.Ssn)","SUM(*)","COUNT(D.Dnumber)"],a:1,
+ i:`O departamento vazio gera <b>uma linha</b> com NULL nas colunas do EMPLOYEE. COUNT(*) conta essa linha → 1. <b>COUNT(E.Ssn)</b> ignora o NULL → 0.`,
+ m:`Depois de um LEFT JOIN, conta sempre uma coluna do lado DIREITO.`},
+{tp:"SQL",q:`O ORDER BY pode usar um alias definido no SELECT (ex.: AS media), mas o WHERE não pode.`,o:VF,a:0,
+ i:`Ordem de execução: FROM → <b>WHERE</b> → GROUP BY → HAVING → <b>SELECT</b> → <b>ORDER BY</b>. Quando o WHERE corre, o SELECT ainda não criou o alias. O ORDER BY corre depois do SELECT → já o conhece.`},
+// ───────── VIEWS
+{tp:"Views",q:`Uma view pode ser usada no FROM de outra query, como se fosse uma tabela.`,o:VF,a:0,
+ i:`É para isso que serve: <code>SELECT * FROM Dep5 WHERE Salary > 30000;</code> Também podes ter views construídas sobre outras views (nested views), embora não seja recomendado em excesso.`},
+{tp:"Views",q:`Uma view definida com um JOIN de duas tabelas é, em geral, atualizável.`,o:VF,a:1,
+ i:`Com várias tabelas base, o SGBD não sabe ao certo em qual delas inserir ou alterar. Em geral: <b>uma tabela</b>, sem agregações, com a PK e os NOT NULL → atualizável; joins ou agregações → não.`},
+{tp:"Views",q:`Quando fazes um SELECT sobre uma view, o SGBD reescreve-o numa query sobre as tabelas base. Como se chama esta abordagem?`,o:["View materialization","Query modification","Nested view","WITH CHECK OPTION"],a:1,
+ i:`<b>Query modification</b>: a query sobre a view é transformada numa query sobre as tabelas.<br><b>View materialization</b>: cria-se uma tabela temporária com o resultado da view e a query corre sobre ela.`,
+ m:`Modification = reescreve. Materialization = materializa (cria uma tabela temporária).`}
+];
+
+let pool=[], idx=0, right=0, wrongList=[], res=[], topic='Tudo';
+const $=s=>document.querySelector(s);
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function chips(){
+  const c=$('#chips'); c.innerHTML='';
+  ['Tudo',...TOPICS].forEach(t=>{
+    const n = t==='Tudo'?Q.length:Q.filter(x=>x.tp===t).length;
+    const b=document.createElement('button'); b.type='button'; b.className='chip'+(t===topic?' on':'');
+    b.innerHTML=`${t}<span class="n">${n}</span>`;
+    b.addEventListener('click',()=>{topic=t; chips(); start(Q.filter(x=>t==='Tudo'||x.tp===t));});
+    c.appendChild(b);
+  });
+}
+function start(list){ pool=list.slice(); idx=0; right=0; wrongList=[]; res=[]; show(); }
+function show(){
+  const st=$('#stage');
+  if(idx>=pool.length) return end();
+  const x=pool[idx];
+  st.innerHTML=`<div class="card">
+    <div class="top"><span class="lbl">${x.tp}</span><span class="lbl">${idx+1} / ${pool.length} · ${right} certas</span></div>
+    <div class="prog"><i style="width:${idx/pool.length*100}%"></i></div>
+    <div class="qtext">${esc(x.q)}</div>
+    <div class="opts" id="opts"></div>
+    <div id="after"></div>
+    <div class="hint" style="margin-top:12px">Teclado: 1 a 4 para responder · Enter para avançar</div>
+  </div>`;
+  const box=$('#opts');
+  x.o.forEach((o,k)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='opt'; b.id='o'+k;
+    const code=/[σπρ⨝⟕÷γ×∩∪]|SELECT|PRIMARY|CHECK|UNIQUE/.test(o);
+    b.innerHTML=`<span class="k">${k+1}</span><span class="${code?'mono':''}">${esc(o)}</span>`;
+    b.addEventListener('click',()=>answer(k)); box.appendChild(b);
+  });
+}
+function answer(k){
+  const x=pool[idx]; if($('#o0').disabled) return;
+  x.o.forEach((_,j)=>{ const b=$('#o'+j); b.disabled=true; if(j===x.a) b.classList.add('right'); else if(j===k) b.classList.add('wrong'); });
+  const ok=k===x.a; res.push({vf:x.o.length===2, ok}); if(ok) right++; else wrongList.push(x);
+  let h=`<div class="verdict ${ok?'ok':'no'}">${ok?'Certo ✓':'Não era essa ✗'} <span style="font:600 1rem var(--f-b);color:var(--muted)">· resposta: ${esc(x.o[x.a])}</span></div><div class="ex">`;
+  h+=`<div class="blk idea"><h3>A ideia</h3>${x.i}</div>`;
+  if(x.ex) h+=`<div class="blk"><h3>Exemplo</h3><div class="tw">${x.ex}</div></div>`;
+  if(x.t) h+=`<div class="blk trap"><h3>Cuidado</h3>${x.t}</div>`;
+  if(x.m) h+=`<div class="blk tip"><h3>Para não esquecer</h3>${x.m}</div>`;
+  h+=`</div><div class="next"><button class="btn" id="nx" type="button">${idx+1<pool.length?'Próxima':'Ver resumo'}</button></div>`;
+  $('#after').innerHTML=h; $('#nx').addEventListener('click',()=>{idx++; show(); window.scrollTo({top:$('#stage').offsetTop-10});}); $('#nx').focus({preventScroll:true});
+}
+function end(){
+  const st=$('#stage');
+  let max=0, pts=0, vw=0;
+  res.forEach(r=>{ const v=r.vf?0.5:0.75; max+=v; if(r.ok) pts+=v; else if(r.vf){ vw++; pts-=v*(vw<=5?0.25:0.5);} else pts-=v*0.25; });
+  const sem=(right/pool.length*20).toFixed(1).replace('.',','), com=Math.max(0,pts/max*20).toFixed(1).replace('.',',');
+  st.innerHTML=`<div class="card end"><div class="lbl">Fim · ${topic}</div>
+    <div class="big">${right} / ${pool.length}</div>
+    <p><b>${sem} / 20</b> sem penalizações · <b>${com} / 20</b> com as penalizações do teste (V/F 0,5 · escolha múltipla 0,75)</p>
+    <p>${wrongList.length?'Estas são as que vale a pena rever:':'Acertaste todas, siga para outro tema 🔥'}</p>
+    <ul class="list">${wrongList.map(w=>`<li><b>${w.tp}</b> · ${esc(w.q)}</li>`).join('')}</ul>
+    <div class="row" style="margin-top:14px">
+      ${wrongList.length?'<button class="btn" id="redoW" type="button">Repetir só as que errei</button>':''}
+      <button class="btn ghost" id="redoA" type="button">Repetir o tema</button></div></div>`;
+  const w=wrongList.slice();
+  if(w.length) $('#redoW').addEventListener('click',()=>start(w));
+  $('#redoA').addEventListener('click',()=>start(Q.filter(x=>topic==='Tudo'||x.tp===topic)));
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  const x=pool[idx]; if(!x) return;
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=x.o.length&&!$('#o0').disabled){answer(n-1);}
+  else if(e.key==='Enter'&&$('#nx')){e.preventDefault(); $('#nx').click();}
+});
+chips(); start(Q);
+</script>
+</body>
+</html>
+
+</body></html>

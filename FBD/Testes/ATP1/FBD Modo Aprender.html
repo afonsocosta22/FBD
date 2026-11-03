@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FBD Modo Aprender</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: um cartão de cada vez, ao centro; a explicação desdobra-se por baixo da resposta como a página de um caderno */
+:root{
+  --bg:#F2EFE8; --paper:#FFFFFF; --ink:#1D2321; --muted:#61706A; --line:#DCD8CE;
+  --accent:#1F5E8C; --accent-soft:#E2ECF5; --hl:#FFE27A; --hl-ink:#3A2F00;
+  --ok:#1E7B45; --ok-soft:#E3F4E9; --bad:#B3261E; --bad-soft:#FBE7E5; --code:#F1EEE6;
+  --f-d:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-b:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-m:"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121614; --paper:#1A201E; --ink:#E4EAE7; --muted:#9AA8A2; --line:#2B3431;
+  --accent:#7DB6E8; --accent-soft:#1B2C3B; --hl:#5A4A0C; --hl-ink:#FBEFB9;
+  --ok:#6ED69A; --ok-soft:#14301F; --bad:#FF958B; --bad-soft:#3A1715; --code:#212825; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614; --paper:#1A201E; --ink:#E4EAE7; --muted:#9AA8A2; --line:#2B3431;
+  --accent:#7DB6E8; --accent-soft:#1B2C3B; --hl:#5A4A0C; --hl-ink:#FBEFB9;
+  --ok:#6ED69A; --ok-soft:#14301F; --bad:#FF958B; --bad-soft:#3A1715; --code:#212825; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-b);
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 80px}
+h1,h2{font-family:var(--f-d);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(1.9rem,6vw,2.7rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.25rem;font-weight:600}
+.lbl{font:600 .75rem var(--f-m);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+p{margin:.5rem 0}
+code{font-family:var(--f-m);font-size:.86em;background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+.btn{font:700 1rem var(--f-b);padding:10px 18px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--paper);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:focus-visible,.chip:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.chip{font:600 .9rem var(--f-b);padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip .n{font:.75rem var(--f-m);color:var(--muted);margin-left:4px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.chip.on .n{color:inherit;opacity:.8}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0 16px}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.qtext{font:700 1.15rem/1.45 var(--f-b);margin-bottom:14px}
+.opts{display:grid;gap:9px}
+.opt{display:flex;gap:10px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer;width:100%}
+.opt .k{font:600 .82rem var(--f-m);color:var(--muted);padding-top:3px;min-width:1.2em}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.mono{font-family:var(--f-m);font-size:.9rem;overflow-wrap:anywhere}
+.verdict{margin-top:16px;font:800 1.2rem var(--f-d)}
+.verdict.ok{color:var(--ok)} .verdict.no{color:var(--bad)}
+.ex{margin-top:10px;display:grid;gap:12px}
+.blk{border-left:3px solid var(--line);padding:2px 0 2px 14px}
+.blk h3{margin:0 0 2px;font:600 .74rem var(--f-m);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.blk.idea{border-color:var(--accent)}
+.blk.trap{border:0;background:var(--hl);color:var(--hl-ink);border-radius:9px;padding:9px 13px}
+.blk.trap h3{color:inherit;opacity:.85}
+.blk.tip{border-color:var(--ok)}
+table.mini{border-collapse:collapse;font-size:.92rem;margin-top:4px}
+table.mini td,table.mini th{border:1px solid var(--line);padding:4px 9px;text-align:left}
+table.mini th{font:600 .72rem var(--f-m);text-transform:uppercase;color:var(--muted)}
+.tw{overflow-x:auto}
+.next{margin-top:16px}
+.hint{font-size:.8rem;color:var(--muted)}
+.end .big{font:800 clamp(2.4rem,9vw,3.6rem) var(--f-d);line-height:1}
+.list{display:grid;gap:6px;margin-top:10px;padding:0;list-style:none}
+.list li{background:var(--bg);border-radius:8px;padding:8px 12px;font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lbl">Fundamentos de Base de Dados · ATP1</div>
+  <h1>Modo aprender</h1>
+  <p>Uma pergunta de cada vez. Depois de responderes aparece a explicação da matéria, quer acertes quer não. Sem nota e sem penalizações.</p>
+  <div class="lbl" style="margin-top:14px">Escolhe o tema</div>
+  <div class="chips" id="chips"></div>
+  <div id="stage"></div>
+</div>
+<script>
+const TOPICS = ["SGBD","Modelos de BD","DER","DER → Tabelas","Modelo Relacional","SQL DDL","Álgebra Relacional","SQL","Views"];
+const Q = [
+// ───────── SGBD
+{tp:"SGBD",q:`O SGBD esconde das aplicações a forma como os dados estão guardados em disco.`,o:["Verdadeiro","Falso"],a:0,
+ i:`O SGBD é um <b>intermediário</b>: as aplicações nunca mexem nos ficheiros, pedem os dados ao SGBD ("dá-me os clientes de Aveiro") e ele trata do resto. A isto chama-se <b>abstração</b> ou independência dos dados.`,
+ ex:`Se trocarem o disco do servidor ou criarem um índice novo, a app continua igual, porque nunca soube como os dados estavam guardados.`,
+ m:`SGBD = empregado de mesa. Tu pedes o prato; não precisas de saber como está organizada a cozinha.`},
+{tp:"SGBD",q:`Criou-se um índice novo e mudou-se a organização dos ficheiros em disco. As aplicações continuam a funcionar sem alterações. Que independência é esta?`,o:["Independência física","Independência lógica","Independência externa","Integridade referencial"],a:0,
+ i:`Há 3 níveis (ANSI/SPARC), de baixo para cima:<br><b>Interno</b> = ficheiros, blocos, índices · <b>Conceptual</b> = as tabelas (CREATE TABLE) · <b>Externo</b> = o que cada utilizador vê (vistas).<br><b>Física</b>: mexes no INTERNO e o conceptual não sente. <b>Lógica</b>: mexes no CONCEPTUAL e o externo não sente.`,
+ ex:`Índice novo = mudança no interno → <b>física</b>. Acrescentar uma coluna a uma tabela sem estragar as apps = mudança no conceptual → <b>lógica</b>.`,
+ t:`Nas V/F trocam muitas vezes as duas. Pergunta-te sempre: "mexeram em ficheiros/índices (física) ou em tabelas/colunas (lógica)?"`,
+ m:`Física = coisas FÍSICAS (disco). Lógica = a LÓGICA das tabelas.`},
+{tp:"SGBD",q:`A independência lógica garante que alterações nos ficheiros e índices não afetam o esquema conceptual.`,o:["Verdadeiro","Falso"],a:1,
+ i:`A frase descreve a independência <b>física</b> (interno → conceptual). A <b>lógica</b> é um andar acima: mudar o esquema conceptual (as tabelas) não afeta o nível externo (as vistas e as aplicações).`,
+ t:`É exatamente a troca que te apanhou no teste. A frase está bem construída, só tem a palavra errada.`,
+ m:`De baixo para cima: interno →(física)→ conceptual →(lógica)→ externo.`},
+{tp:"SGBD",q:`Em que nível da arquitetura ANSI/SPARC ficam as vistas adaptadas a cada utilizador?`,o:["Interno","Conceptual","Externo"],a:2,
+ i:`<b>Externo</b> = o que cada utilizador vê: pode ver só parte dos dados, com outra apresentação. <b>Conceptual</b> = a estrutura toda da BD (tabelas, tipos, restrições). <b>Interno</b> = a implementação física.`,
+ ex:`A secretaria vê nome e salário dos funcionários; o armazém vê só nome e departamento. São duas vistas EXTERNAS da mesma tabela conceptual.`,
+ m:`Externo = "por fora", o que o utilizador vê. Interno = "por dentro", o disco.`},
+{tp:"SGBD",q:`Qual destes NÃO é uma vantagem de um SGBD face a um sistema de ficheiros partilhados?`,o:["Controlo do acesso concorrente","Cada aplicação usa o seu próprio formato de ficheiro","Backup e recuperação de dados","Garantia de integridade dos dados"],a:1,
+ i:`"Cada aplicação com o seu formato" é precisamente o <b>problema</b> dos sistemas antigos de ficheiros, e foi para o resolver que apareceram os SGBD.<br>Vantagens do SGBD: independência dos dados, integridade, consistência, eficiência, isolamento dos utilizadores, controlo de concorrência, segurança, backup e recuperação, linguagem própria (SQL).`,
+ m:`Se a frase descreve "cada um à sua maneira", é o mundo ANTES do SGBD.`},
+{tp:"SGBD",q:`Metadados são "dados sobre os dados": por exemplo, que tabelas existem, que colunas têm e de que tipo são.`,o:["Verdadeiro","Falso"],a:0,
+ i:`O SGBD guarda a <b>descrição</b> da própria BD num catálogo (dicionário de dados): tabelas, colunas, tipos, restrições, utilizadores, vistas, índices…`,
+ ex:`"A tabela Socio tem a coluna nome do tipo VARCHAR(50)" é um metadado. "O sócio 7 chama-se Ana" é um dado.`,
+ m:`Pelas regras de Codd, os metadados também estão em tabelas e consultam-se como dados normais (catálogo ativo).`},
+// ───────── MODELOS
+{tp:"Modelos de BD",q:`No modelo hierárquico, um registo filho pode ter vários registos pai.`,o:["Verdadeiro","Falso"],a:1,
+ i:`O hierárquico é uma <b>árvore</b>: cada pai tem vários filhos (1:N), mas cada filho tem <b>um só pai</b>. O acesso começa sempre pela raiz.`,
+ ex:`Se o produto "Pão" está em 2 encomendas, numa árvore tem de aparecer <b>duas vezes</b> (uma debaixo de cada encomenda). Por isso o hierárquico não aguenta N:M sem duplicar dados.`,
+ t:`"Vários pais" é a característica do modelo de <b>REDE</b>, que é uma extensão do hierárquico.`,
+ m:`Árvore genealógica ao contrário: cada filho tem um só pai.`},
+{tp:"Modelos de BD",q:`O modelo relacional baseia-se na teoria dos conjuntos.`,o:["Verdadeiro","Falso"],a:0,
+ i:`Codd (1970) criou o modelo relacional com base na <b>teoria dos conjuntos</b>: uma relação (tabela) é um conjunto de tuplos (linhas). Daí vem a Álgebra Relacional (∪, ∩, −, ×…).`,
+ t:`No teste de 2022 apareceu "baseado em teoria de MATRIZES", e é Falso. Uma tabela parece uma matriz, mas é um conjunto: não tem ordem nem linhas repetidas.`,
+ m:`Relacional = Conjuntos → por isso a π tira duplicados e a ordem das linhas não interessa.`},
+{tp:"Modelos de BD",q:`No modelo relacional, as tabelas ligam-se umas às outras através de ponteiros.`,o:["Verdadeiro","Falso"],a:1,
+ i:`No relacional, as ligações fazem-se por <b>valores</b>: a chave estrangeira guarda o VALOR da chave da outra tabela (o funcionário guarda Dno = 5). Os ponteiros eram coisa dos modelos hierárquico e de rede.`,
+ ex:`Employee(Ssn, …, Dno) e Department(Dnumber, …): a ligação é Dno = Dnumber, comparando números.`},
+{tp:"Modelos de BD",q:`O DER é usado no desenho conceptual; o esquema relacional (tabelas com PK/FK) é o desenho lógico.`,o:["Verdadeiro","Falso"],a:0,
+ i:`As fases do desenho são: Requisitos (texto) → <b>Conceptual = DER</b> (não depende do SGBD) → <b>Lógico = tabelas</b> (depende do tipo de SGBD) → Físico.`,
+ t:`No teste de 2022: "os DER são usados para desenho do esquema LÓGICO" é Falso.`,
+ m:`Primeiro desenhas a ideia (DER), depois passas para tabelas (lógico).`},
+// ───────── DER
+{tp:"DER",q:`Que símbolo representa um atributo multivalor, como os vários telefones de um cliente?`,o:["Oval simples","Oval dupla","Oval tracejada","Oval sublinhada"],a:1,
+ i:`<b>Multivalor</b> = a mesma entidade pode ter <b>vários valores</b> desse atributo (vários telefones, vários autores). Desenha-se com oval <b>dupla</b>.`,
+ ex:`<table class="mini"><tr><th>Símbolo</th><th>Significa</th></tr><tr><td>oval simples</td><td>atributo normal</td></tr><tr><td>oval sublinhada</td><td>chave</td></tr><tr><td><b>oval dupla</b></td><td><b>multivalor</b></td></tr><tr><td>oval tracejada</td><td>derivado</td></tr><tr><td>oval com ovais filhas</td><td>composto</td></tr></table>`,
+ m:`DUPLA = DUPLICA valores (vários).`},
+{tp:"DER",q:`E a idade, que se calcula a partir da data de nascimento, desenha-se com…`,o:["Oval dupla","Oval tracejada","Oval sublinhada","Retângulo duplo"],a:1,
+ i:`<b>Derivado</b> = um atributo que se <b>calcula</b> a partir de outro. Desenha-se com oval <b>tracejada</b>. Na conversão para tabelas, normalmente <b>não se guarda</b> (calcula-se quando for preciso).`,
+ t:`No teste apareceu "multivalor = oval tracejada", e é Falso. Tracejado é para o derivado.`,
+ m:`Tracejado = "não é bem real", é calculado.`},
+{tp:"DER",q:`Um atributo composto (morada = rua + código postal + localidade) pode ter vários valores para a mesma entidade.`,o:["Verdadeiro","Falso"],a:1,
+ i:`<b>Composto</b> = um valor partido em <b>partes</b> (a morada tem rua, CP e localidade), mas é <b>uma</b> morada. <b>Multivalor</b> = <b>vários</b> valores (vários telefones).`,
+ ex:`Uma morada com 3 partes → composto. Três telefones → multivalor. Se uma pessoa pudesse ter várias moradas, cada uma com 3 partes, seria composto E multivalor.`,
+ t:`Esta troca cai sempre. Composto = PARTES. Multivalor = VÁRIOS.`},
+{tp:"DER",q:`As linhas de cada encomenda são numeradas 1, 2, 3… dentro de cada encomenda. A entidade "Linha de Encomenda" é…`,o:["Uma entidade forte","Uma entidade fraca","Um atributo multivalor","Um relacionamento"],a:1,
+ i:`Uma <b>entidade fraca</b> não se consegue identificar sozinha: "linha 2" não diz nada, só "linha 2 <b>da encomenda 57</b>". Precisa da entidade dona.<br>Desenha-se com <b>retângulo duplo</b>, liga-se à dona por um <b>losango duplo</b> (relação identificadora), e a sua chave parcial tem <b>sublinhado tracejado</b>.`,
+ ex:`Sessão 1, 2, 3 de cada aula · Exemplar 1, 2 de cada livro · Dependente de um funcionário · Consulta n.º 1, 2 de cada médico.`,
+ m:`Sinal no enunciado: "numerados POR / DENTRO DE cada X" → fraca de X.`},
+{tp:"DER",q:`Regista-se quantas horas cada funcionário trabalha em cada projeto. Onde fica o atributo "horas"?`,o:["Na entidade Funcionário","Na entidade Projeto","No relacionamento Trabalha_Em","Numa entidade nova Horas"],a:2,
+ i:`Pergunta-te: "este valor depende de QUÊ?". As horas não são do funcionário (ele tem horas diferentes em cada projeto) nem do projeto (cada pessoa faz horas diferentes). Dependem do <b>PAR</b> funcionário + projeto → ficam no <b>relacionamento</b>.`,
+ ex:`data_inscricao (sócio + aula), nota (aluno + disciplina), montante (patrocinador + festival).`,
+ m:`Teste rápido: "o valor muda se eu trocar a outra entidade?" Se sim → é do relacionamento.`},
+{tp:"DER",q:`Um relacionamento recursivo liga uma entidade a si própria.`,o:["Verdadeiro","Falso"],a:0,
+ i:`<b>Recursivo</b> (ou unário) = a mesma entidade nos dois lados. Ex.: Funcionário <i>supervisiona</i> Funcionário; Pessoa <i>é pai de</i> Pessoa.`,
+ t:`No teste de 2022: "um relacionamento recursivo é entre duas entidades distintas" é Falso.`},
+{tp:"DER",q:`Os relacionamentos recursivos simétricos (ex.: Funcionário "é colega de" Funcionário) obrigam a indicar papéis (roles).`,o:["Verdadeiro","Falso"],a:1,
+ i:`Os <b>papéis</b> dizem quem é quem nos dois lados. Só são obrigatórios nos <b>assimétricos</b>, onde os lados são diferentes (supervisor ≠ supervisionado, pai ≠ filho).<br>Nos <b>simétricos</b> os dois lados são iguais (se a Ana é colega do Rui, o Rui é colega da Ana), por isso não é preciso dizer quem é quem.`,
+ m:`Assimétrico = papéis diferentes → tens de os escrever. Simétrico = papéis iguais → não precisas.`},
+{tp:"DER",q:`Uma pessoa pode ser professor E estudante ao mesmo tempo, e pode também não ser nenhum dos dois. A especialização é…`,o:["Disjunta e total","Disjunta e parcial","Sobreposta e total","Sobreposta e parcial"],a:3,
+ i:`São <b>duas perguntas independentes</b>:<br>1) <b>Pode ser mais do que uma?</b> Sim → <b>sobreposta</b>; Não → <b>disjunta</b> (um "d" junto ao triângulo).<br>2) <b>Tem de ser pelo menos uma?</b> Sim → <b>total</b> (linha dupla); Não → <b>parcial</b>.`,
+ ex:`"Todo o sócio é normal ou premium, nunca os dois" → disjunta + total.<br>"Professor e/ou estudante, ou nenhum" → sobreposta + parcial.`,
+ t:`No teste: "total obriga a pertencer a pelo menos DUAS subclasses" é Falso (é pelo menos UMA). E "disjunta obriga a pertencer a uma subclasse" também é Falso (isso é a total).`},
+{tp:"DER",q:`Na notação de Chen, uma linha dupla entre uma entidade e um relacionamento indica participação total (obrigatória).`,o:["Verdadeiro","Falso"],a:0,
+ i:`<b>Total</b> = TODAS as instâncias da entidade participam no relacionamento (linha dupla). <b>Parcial</b> = algumas podem não participar (linha simples).<br>Na notação (min,max): <b>min = 1 → total</b>, <b>min = 0 → parcial</b>.`,
+ ex:`"Todo o funcionário trabalha num departamento" → linha dupla do lado do Funcionário.`},
+{tp:"DER",q:`Um relacionamento com (0,1) de um lado e (0,1) do outro é…`,o:["1:1 com participação parcial dos dois lados","1:N","N:M","1:1 com participação total dos dois lados"],a:0,
+ i:`Lê o <b>max</b> para a cardinalidade e o <b>min</b> para a obrigatoriedade. Os dois max são 1 → <b>1:1</b>. Os dois min são 0 → <b>parcial</b> dos dois lados.`,
+ t:`No teste de 2022 tentaram vender isto como 1:N, e é Falso.`,
+ m:`(min, max) → min = obrigatório? · max = quantos no máximo.`},
+{tp:"DER",q:`Cada concerto é dado por uma única banda; uma banda pode dar vários concertos ou nenhum. Para o par "Banda – atua": cardinalidade | obrigatoriedade?`,o:["1 | Sim","1 | Não","N | Sim","N | Não"],a:1,
+ i:`Para o par "X – relacionamento" fazes duas perguntas:<br>1) <b>Cardinalidade:</b> "uma instância do OUTRO lado liga-se a quantos X?" → um concerto liga-se a <b>1</b> banda → <b>1</b>.<br>2) <b>Obrigatoriedade:</b> "TODO o X tem de participar?" → uma banda pode não ter concertos → <b>Não</b>.`,
+ ex:`Em Chen fica: Banda <b>—1—</b> atua <b>═N═</b> Concerto. O "1" fica do lado da Banda e a linha dupla do lado do Concerto.`,
+ m:`O número do lado de X responde a "quantos X para cada um do outro lado?"`},
+{tp:"DER",q:`Mesmo enunciado. Para o par "Concerto – atua"?`,o:["1 | Sim","1 | Não","N | Sim","N | Não"],a:2,
+ i:`1) "Uma banda liga-se a quantos concertos?" → <b>N</b>.<br>2) "Todo o concerto tem de ter banda?" → sim, cada concerto é dado por uma banda → <b>Sim</b>.`,
+ t:`É fácil trocar os lados. Pergunta sempre a partir do OUTRO lado: "um do outro lado tem quantos destes?"`},
+{tp:"DER",q:`O desenho conceptual de uma base de dados é um processo determinístico (há sempre uma única solução correta).`,o:["Verdadeiro","Falso"],a:1,
+ i:`O mesmo enunciado pode dar DERs diferentes e ambos corretos. A "melhor" solução depende dos requisitos (o slide do empréstimo bancário com opções A e B mostra isso).`,
+ m:`Desenhar é interpretar → não há uma única resposta.`},
+// ───────── CONVERSÃO
+{tp:"DER → Tabelas",q:`Departamento 1 : N Funcionário (um departamento tem vários funcionários). Onde fica a chave estrangeira?`,o:["Na tabela Departamento","Na tabela Funcionário","Numa tabela nova","Nas duas"],a:1,
+ i:`A FK vai para o lado <b>N</b>. Cada funcionário tem UM departamento, por isso guarda <b>uma</b> coluna Dno. Se fosse ao contrário, o departamento teria de guardar uma lista de funcionários, o que não é atómico.`,
+ ex:`Funcionario(Ssn, nome, …, <b>Dno → Departamento</b>)`,
+ m:`O lado "muitos" é que aponta para o "um". Cada filho sabe quem é o pai.`},
+{tp:"DER → Tabelas",q:`Aluno N : M Disciplina, com o atributo "nota". Como fica no relacional?`,o:["FK de Disciplina em Aluno","FK de Aluno em Disciplina","Tabela nova Inscricao(aluno, disciplina, nota) com PK (aluno, disciplina)","Coluna 'disciplinas' em Aluno"],a:2,
+ i:`N:M não cabe numa FK simples (cada lado teria de guardar uma lista). Cria-se uma <b>tabela nova</b> com as duas chaves como FK. As duas juntas formam a <b>PK</b>, e os atributos do relacionamento vão para lá.`,
+ ex:`Inscricao(<u>num_aluno</u>→Aluno, <u>cod_disc</u>→Disciplina, nota)`},
+{tp:"DER → Tabelas",q:`Atributo multivalor "telefones" do Cliente. Como fica?`,o:["Colunas telefone1, telefone2, telefone3","Uma coluna com os telefones separados por vírgulas","Tabela nova Cliente_Telefone(id_cliente, telefone) com PK nas duas","Fica em Cliente como atributo normal"],a:2,
+ i:`O relacional exige <b>atomicidade</b>: 1 valor por célula. Por isso o multivalor sai para uma <b>tabela nova</b>: (chave da dona, valor), com <b>PK = as duas</b>, porque o mesmo cliente tem vários telefones.`,
+ t:`Colunas telefone1/2/3 limitam o número de telefones e deixam buracos NULL. A lista com vírgulas não é atómica.`},
+{tp:"DER → Tabelas",q:`Um atributo composto (morada) dá origem a uma tabela nova.`,o:["Verdadeiro","Falso"],a:1,
+ i:`O composto é <b>desmembrado</b> em colunas na própria tabela: rua, cod_postal, localidade. Quem dá tabela nova é o <b>multivalor</b>.`,
+ m:`Composto → mais COLUNAS. Multivalor → mais uma TABELA.`},
+{tp:"DER → Tabelas",q:`Entidade fraca "Linha" de "Encomenda" (linhas numeradas por encomenda). Qual é a PK da tabela Linha?`,o:["num_linha","num_encomenda","(num_encomenda, num_linha)","Um id automático novo"],a:2,
+ i:`Fraca → leva a PK da dona como FK, e a <b>PK = PK da dona + chave parcial</b>. Só "num_linha" repetia-se (todas as encomendas têm linha 1).`,
+ ex:`Linha(<u>num_encomenda</u>→Encomenda, <u>num_linha</u>, produto, qtd)`,
+ m:`Fraca = "apelido" da dona + o seu "nome próprio".`},
+{tp:"DER → Tabelas",q:`Funcionário 1:1 gere Departamento. Todo o departamento tem gestor; nem todo o funcionário é gestor. Onde fica a FK?`,o:["Em Funcionário (id do departamento que gere)","Em Departamento (Ssn do gestor)","Numa tabela nova","Tanto faz"],a:1,
+ i:`No 1:1, a FK vai para o lado com <b>participação total</b>. Assim nunca fica NULL: todo o departamento tem gestor, por isso Mgr_ssn está sempre preenchido. Se fosse no Funcionário, a maioria ficava com NULL (quem não gere nada).`,
+ ex:`Departamento(Dnumber, Dname, <b>Mgr_ssn → Funcionario</b>, Mgr_start_date)`},
+{tp:"DER → Tabelas",q:`Especialização Sócio → Normal / Premium, total e disjunta. Que método de conversão pode ser usado?`,o:["Só o método 1 (tabela da super + tabelas das sub)","Só o método 2 (só tabelas das sub)","Os dois","Nenhum"],a:2,
+ i:`<b>Método 1</b>: tabela Socio + Normal(ns) + Premium(ns, desconto). Funciona <b>sempre</b>.<br><b>Método 2</b>: só Normal(ns, nome, …) e Premium(ns, nome, …, desconto). Só funciona se for <b>total</b> (senão o sócio "nenhum" não tem tabela onde ficar), e convém ser <b>disjunta</b> (senão o mesmo sócio aparece duas vezes).<br>Aqui é total e disjunta → os dois funcionam.`,
+ m:`Método 1 = sempre. Método 2 = só total (de preferência disjunta).`},
+// ───────── RELACIONAL
+{tp:"Modelo Relacional",q:`O grau de uma relação (tabela) é…`,o:["O número de linhas (tuplos)","O número de colunas (atributos)","O número de chaves","O número de tabelas ligadas"],a:1,
+ i:`<b>Grau</b> = nº de <b>atributos</b> (colunas). <b>Cardinalidade</b> = nº de <b>tuplos</b> (linhas).`,
+ t:`No DER as mesmas palavras querem dizer outra coisa: grau = nº de entidades no relacionamento; cardinalidade = 1:1/1:N/N:M.`,
+ m:`Cardinalidade = Contagem de linhas.`},
+{tp:"Modelo Relacional",q:`Estudante(NMec, Email, Nome). NMec e Email são únicos; o nome pode repetir. Quais são as chaves candidatas?`,o:["{NMec}","{NMec} e {Email}","{NMec, Email}","{Nome}"],a:1,
+ i:`<b>Superchave</b>: qualquer conjunto que identifica cada linha (pode ter atributos a mais).<br><b>Chave candidata</b>: superchave <b>mínima</b>, a que não podes tirar nada.<br>{NMec} identifica → candidata. {Email} identifica → candidata. {NMec, Email} identifica, mas tem coisas a mais → só superchave.`,
+ ex:`Depois escolhes uma para <b>PK</b> (a mais estável, aqui o NMec). A outra fica <b>chave única</b> (UNIQUE).`},
+{tp:"Modelo Relacional",q:`No mesmo exemplo, {NMec, Nome} é uma superchave.`,o:["Verdadeiro","Falso"],a:0,
+ i:`É superchave porque contém o NMec, que sozinho já identifica. Não é candidata, porque tirando o Nome continua a identificar.`,
+ t:`Toda a relação tem pelo menos uma superchave: <b>todos os atributos juntos</b> (as linhas são todas diferentes).`},
+{tp:"Modelo Relacional",q:`Uma chave estrangeira pode ter o valor NULL.`,o:["Verdadeiro","Falso"],a:0,
+ i:`<b>Integridade referencial</b>: a FK ou é <b>NULL</b> ou existe como chave na tabela referenciada. O NULL significa "não está ligado a nada", o que acontece com a participação parcial.`,
+ ex:`Super_ssn = NULL → o funcionário não tem supervisor (o diretor geral, por exemplo).`,
+ t:`Só não pode ser NULL se for também parte da PK, ou se tiver NOT NULL (participação total).`},
+{tp:"Modelo Relacional",q:`A chave primária pode ter valor NULL, desde que não se repita.`,o:["Verdadeiro","Falso"],a:1,
+ i:`<b>Integridade de entidade</b>: a PK é sempre <b>única E não nula</b>. É o "BI" da linha, e sem BI não identificas ninguém.`,
+ m:`PK nunca NULL. FK e UNIQUE podem ser NULL.`},
+{tp:"Modelo Relacional",q:`Uma chave única (UNIQUE) é uma chave candidata que não foi escolhida para chave primária.`,o:["Verdadeiro","Falso"],a:0,
+ i:`De todas as candidatas, escolhes uma para PK; as outras passam a <b>chaves únicas</b>. No SQL declaram-se com UNIQUE.`,
+ ex:`PK = NMec · UNIQUE = Email`},
+{tp:"Modelo Relacional",q:`No modelo relacional, cada célula de uma tabela tem um único valor (atómico).`,o:["Verdadeiro","Falso"],a:0,
+ i:`<b>Atomicidade</b>: nada de listas nem de valores compostos dentro de uma célula. É por isso que, na conversão, o composto é desmembrado e o multivalor vai para outra tabela.`},
+// ───────── DDL
+{tp:"SQL DDL",q:`O SQL Server permite usar CREATE DOMAIN.`,o:["Verdadeiro","Falso"],a:1,
+ i:`O <b>CREATE DOMAIN</b> é do SQL standard, mas <b>não existe</b> no SQL Server. A alternativa é o <b>CREATE TYPE</b>:<br><code>CREATE TYPE SSN FROM VARCHAR(9) NOT NULL;</code>`,
+ m:`Lista de "não existe no SQL Server": CREATE DOMAIN, BOOLEAN (usa-se BIT), DROP TABLE … CASCADE, NATURAL JOIN.`},
+{tp:"SQL DDL",q:`O SQL Server tem o tipo BOOLEAN.`,o:["Verdadeiro","Falso"],a:1,
+ i:`Não tem. Usa-se <b>BIT</b> (0 ou 1). No teste de 2022 caiu "boolean ocupa 1 byte", e é Falso, porque nem existe.`},
+{tp:"SQL DDL",q:`Qual é a forma correta de declarar a chave primária composta (Essn, Pno)?`,o:["Essn CHAR(9) PRIMARY KEY, Pno INT PRIMARY KEY","PRIMARY KEY (Essn, Pno) no fim da tabela","UNIQUE (Essn), UNIQUE (Pno)","PRIMARY KEY (Essn) e depois PRIMARY KEY (Pno)"],a:1,
+ i:`Uma tabela tem <b>uma só</b> PK. Se tem várias colunas, declara-se <b>uma vez</b>, no fim, com as colunas entre parênteses:<br><code>PRIMARY KEY (Essn, Pno)</code>`,
+ t:`Escrever PRIMARY KEY à frente de cada coluna é tentar criar DUAS PKs → erro.`},
+{tp:"SQL DDL",q:`FOREIGN KEY (Super_ssn) REFERENCES Employee(Ssn) ON DELETE SET NULL. Apagas um chefe. O que acontece?`,o:["O DELETE é rejeitado","Os subordinados são apagados","Os subordinados ficam com Super_ssn = NULL","O Ssn do chefe passa a NULL"],a:2,
+ i:`O ON DELETE diz o que acontece aos <b>filhos</b> (quem tem a FK) quando apagas o <b>pai</b>:<br>• <b>NO ACTION</b> (por omissão) → rejeita<br>• <b>CASCADE</b> → apaga os filhos também<br>• <b>SET NULL</b> → a FK dos filhos passa a NULL<br>• <b>SET DEFAULT</b> → a FK passa ao valor por omissão`,
+ t:`No teste: "SET NULL põe a chave PRIMÁRIA (do pai) a NULL" é Falso. Mexe sempre na FK dos filhos.`,
+ m:`ON DELETE = "o que faço aos filhos quando o pai desaparece?"`},
+{tp:"SQL DDL",q:`Uma coluna UNIQUE pode ter valores NULL.`,o:["Verdadeiro","Falso"],a:0,
+ i:`UNIQUE só proíbe <b>repetidos</b>. O NULL é permitido (no SQL Server, um só NULL). Quem nunca aceita NULL é a <b>PRIMARY KEY</b>.`,
+ m:`UNIQUE = "não repetes". PK = "não repetes E não ficas vazio".`},
+{tp:"SQL DDL",q:`Com CHECK (idade >= 18), inserir uma pessoa com idade NULL é rejeitado.`,o:["Verdadeiro","Falso"],a:1,
+ i:`O CHECK só rejeita quando a condição dá <b>FALSE</b>. <code>NULL >= 18</code> dá <b>UNKNOWN</b> (não se sabe), e isso passa.<br>Para obrigar a ter valor: <code>idade INT NOT NULL CHECK (idade >= 18)</code>`,
+ m:`CHECK + NOT NULL andam juntos quando o valor é obrigatório.`},
+{tp:"SQL DDL",q:`Dependente → Funcionário (o dependente é entidade fraca). Que ON DELETE faz mais sentido na FK?`,o:["NO ACTION","CASCADE","SET NULL","SET DEFAULT"],a:1,
+ i:`Pergunta-te: "o filho faz sentido sem o pai?" Um dependente sem funcionário não faz → <b>CASCADE</b>. E <b>SET NULL</b> seria impossível, porque o Essn faz parte da PK do dependente, e PK nunca é NULL.`,
+ m:`CASCADE para: entidades fracas, multivalores, subclasses. NO ACTION para coisas importantes por si (inscrições, faturas).`},
+// ───────── AR
+{tp:"Álgebra Relacional",q:`Qual operação de Álgebra Relacional filtra LINHAS?`,o:["π (projeção)","σ (seleção)","ρ (renomeação)","× (produto)"],a:1,
+ i:`<b>σ</b> = corta na horizontal: fica com as <b>linhas</b> que cumprem a condição (é o WHERE).<br><b>π</b> = corta na vertical: fica com as <b>colunas</b> que escolheres (é o SELECT).`,
+ ex:`σ Dno=5 (employee) → só os funcionários do dept 5, com todas as colunas.<br>π Fname (employee) → todos os funcionários, só com o nome.`,
+ m:`σ = Seleção de linhas · π = Projeção de colunas (P de Pilares, que são verticais).`},
+{tp:"Álgebra Relacional",q:`A projeção π elimina as linhas repetidas do resultado.`,o:["Verdadeiro","Falso"],a:0,
+ i:`Em AR uma relação é um <b>conjunto</b>, e um conjunto não tem repetidos. π Dno (employee) dá {1, 4, 5}, cada um uma vez.`,
+ t:`Em SQL é diferente: o SELECT mantém os repetidos, a não ser que escrevas DISTINCT.`},
+{tp:"Álgebra Relacional",q:`R tem 3 linhas e S tem 4. Quantas linhas tem R × S?`,o:["7","12","3","4"],a:1,
+ i:`O <b>produto cartesiano</b> combina <b>cada</b> linha de R com <b>cada</b> linha de S → 3 × 4 = <b>12</b>.<br>Um join é um produto seguido de uma seleção: R ⨝c S = σc (R × S).`,
+ m:`× = multiplica. Junção sem condição = produto cartesiano (o erro do exercício do supervisor!).`},
+{tp:"Álgebra Relacional",q:`Qual devolve os funcionários (Essn) que trabalham nos projetos 1 E 2?`,o:["σ Pno=1 ∧ Pno=2 (works_on)","σ Pno=1 ∨ Pno=2 (works_on)","π Essn (σ Pno=1 (works_on)) ∩ π Essn (σ Pno=2 (works_on))","π Essn (σ Pno=1 (works_on)) ∪ π Essn (σ Pno=2 (works_on))"],a:2,
+ i:`O σ olha para <b>uma linha de cada vez</b>, e cada linha só tem um Pno. Por isso "Pno=1 ∧ Pno=2" dá sempre <b>vazio</b>.<br>A solução é fazer a lista do projeto 1 e a lista do projeto 2 e ficar com quem está nas duas: <b>∩</b>.`,
+ t:`∨ e ∪ dão "no 1 OU no 2". O "E" entre tabelas é a ∩. E projeta-se SÓ o Essn antes de intersetar, senão as linhas não coincidem.`},
+{tp:"Álgebra Relacional",q:`Qual devolve o nome dos funcionários que NÃO trabalham em nenhum projeto?`,o:["π Fname (employee ⨝ Ssn=Essn works_on)","π Fname (employee) − π Fname (employee ⨝ Ssn=Essn works_on)","π Fname (employee ⨝ (π Ssn (employee) − π Essn→Ssn (works_on)))","π Fname (σ Essn ≠ null (employee ⟕ Ssn=Essn works_on))"],a:2,
+ i:`"Não" / "nunca" → <b>diferença</b>: todos − os que trabalham. Faz-se a diferença pela <b>chave</b> (Ssn) e só no fim um join para ir buscar o nome.`,
+ t:`A opção 2 faz a diferença por NOMES: se houver dois "João" e só um trabalhar, o outro desaparece. A opção 4 teria de ser Essn = null (não ≠).`},
+{tp:"Álgebra Relacional",q:`σ Essn = null (employee ⨝ Ssn=Essn works_on) devolve os funcionários que não trabalham em projetos.`,o:["Verdadeiro","Falso"],a:1,
+ i:`O join normal (⨝) <b>só mantém linhas com par</b>. Quem não trabalha em projetos desaparece logo, e nunca há Essn NULL. Para os "sem par" ficarem (com NULL) tens de usar o <b>left outer join ⟕</b>:<br>σ Essn = null (employee <b>⟕</b> Ssn=Essn works_on)`,
+ t:`Esta caiu em 2022 (pergunta 27). Sempre que vires "= null" depois de um ⨝ normal, é Falso.`},
+{tp:"Álgebra Relacional",q:`"Funcionários que trabalham em TODOS os projetos do departamento 5" resolve-se com…`,o:["União ∪","Interseção ∩","Divisão ÷","Diferença −"],a:2,
+ i:`"<b>Todos</b> os…" é o sinal da <b>divisão</b>.<br>(quem, o quê) ÷ (lista de "o quê" obrigatórios) → os "quem" que têm a lista toda.`,
+ ex:`π Essn, Pno (works_on) ÷ π Pnumber→Pno (σ Dnum=5 (project))<br>A coluna Pno tem de ter o MESMO nome dos dois lados.`,
+ t:`Em SQL não existe operador de divisão: faz-se com GROUP BY + HAVING COUNT(DISTINCT …) = (SELECT COUNT(*) …).`},
+{tp:"Álgebra Relacional",q:`Depois de T = γ Essn; COUNT(Dependent_name)→n (dependent), ainda posso fazer π Essn, Dependent_name (T).`,o:["Verdadeiro","Falso"],a:1,
+ i:`O γ devolve <b>só</b> as colunas de agrupamento + as agregações. T tem apenas (Essn, n). O Dependent_name <b>desapareceu</b>.`,
+ t:`Truque do teste: uma expressão que usa uma coluna que já foi "comida" por um γ ou por uma π está errada. Segue as colunas passo a passo.`},
+{tp:"Álgebra Relacional",q:`Qual junção dá o nome de cada funcionário e o do seu supervisor? (E = funcionário, S = supervisor)`,o:["ρ E employee ⨝ E.Ssn=S.Super_ssn ρ S employee","ρ E employee ⨝ E.Super_ssn=S.Ssn ρ S employee","ρ E employee ⨝ E.Ssn=S.Ssn ρ S employee","ρ E employee ⨝ E.Super_ssn=S.Super_ssn ρ S employee"],a:1,
+ i:`O <b>Super_ssn do funcionário</b> diz quem é o chefe dele → tem de ser igual ao <b>Ssn do chefe</b>: <b>E.Super_ssn = S.Ssn</b>.<br>O ρ é obrigatório para teres duas "cópias" da tabela com nomes diferentes.`,
+ t:`A opção 1 está ao contrário (S passaria a ser o subordinado). E.Ssn = S.Ssn junta cada um consigo próprio.`,
+ m:`"O meu chefe é o Ssn que eu guardo em Super_ssn."`},
+// ───────── SQL
+{tp:"SQL",q:`Em SQL, um SELECT elimina por omissão as linhas repetidas.`,o:["Verdadeiro","Falso"],a:1,
+ i:`Por omissão é <b>SELECT ALL</b>, que mantém os repetidos. Para os tirar: <b>SELECT DISTINCT</b>. Aqui o SQL é diferente da AR, onde a π tira sempre.`},
+{tp:"SQL",q:`Queres os departamentos com mais de 5 funcionários. Onde vai a condição COUNT(*) > 5?`,o:["No WHERE","No HAVING","No GROUP BY","No ORDER BY"],a:1,
+ i:`O SQL executa por esta ordem: <b>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</b>.<br>O <b>WHERE</b> corre antes de haver grupos, por isso não sabe contar. O <b>HAVING</b> corre depois dos grupos → é aí que vão as condições sobre COUNT, SUM, AVG…`,
+ ex:`<code>SELECT Dno FROM EMPLOYEE GROUP BY Dno HAVING COUNT(*) > 5;</code>`,
+ m:`WHERE filtra LINHAS. HAVING filtra GRUPOS.`},
+{tp:"SQL",q:`WHERE Super_ssn = NULL seleciona os funcionários sem supervisor.`,o:["Verdadeiro","Falso"],a:1,
+ i:`Qualquer comparação com NULL dá <b>UNKNOWN</b>, e nenhuma linha passa. O certo é <b>IS NULL</b> (e IS NOT NULL).`,
+ m:`NULL não é igual a nada, nem a si próprio. Para NULL usa-se sempre IS.`},
+{tp:"SQL",q:`A tabela tem 10 linhas e a coluna Super_ssn tem 3 NULL. COUNT(*) e COUNT(Super_ssn) dão…`,o:["10 e 10","10 e 7","7 e 7","7 e 10"],a:1,
+ i:`<b>COUNT(*)</b> conta <b>linhas</b> → 10. <b>COUNT(coluna)</b> conta os valores <b>não NULL</b> → 7. As agregações (SUM, AVG, MAX…) ignoram sempre os NULL.`},
+{tp:"SQL",q:`Um LEFT JOIN devolve todas as linhas da tabela da esquerda, mesmo as que não têm correspondência na da direita.`,o:["Verdadeiro","Falso"],a:0,
+ i:`É o ⟕ da AR. Quem não tem par aparece com <b>NULL</b> nas colunas da tabela da direita. O JOIN normal descartava essas linhas.`,
+ ex:`<code>SELECT P.Pname FROM PROJECT P LEFT JOIN WORKS_ON W ON P.Pnumber = W.Pno WHERE W.Essn IS NULL;</code> → projetos sem ninguém.`},
+{tp:"SQL",q:`Com GROUP BY Dno, posso pôr Fname no SELECT.`,o:["Verdadeiro","Falso"],a:1,
+ i:`Depois de agrupar, cada grupo vira <b>uma</b> linha. O dept 5 tem vários Fnames, e o SQL não sabe qual mostrar. No SELECT só podem estar <b>colunas do GROUP BY</b> ou <b>agregações</b> (COUNT, AVG…).`},
+// ───────── VIEWS
+{tp:"Views",q:`Uma view guarda uma cópia dos dados das tabelas.`,o:["Verdadeiro","Falso"],a:1,
+ i:`Uma view é uma <b>tabela virtual</b>: é só uma query guardada com nome. Sempre que a usas, o SGBD vai buscar os dados às tabelas base. Não há segunda cópia.`,
+ ex:`<code>CREATE VIEW Dep5 AS SELECT Fname, Ssn FROM EMPLOYEE WHERE Dno = 5;</code><br><code>SELECT * FROM Dep5;</code> (usa-se como uma tabela)`,
+ m:`View = janela para os dados, não é uma fotocópia.`},
+{tp:"Views",q:`Uma view com GROUP BY e COUNT pode, em geral, receber INSERT e UPDATE.`,o:["Verdadeiro","Falso"],a:1,
+ i:`Se a view junta linhas (GROUP BY, agregações) ou várias tabelas (JOIN), o SGBD não sabe que linhas base alterar. Ex.: "muda o COUNT para 0" quer dizer o quê?<br>Em geral, uma view só é atualizável se usar <b>uma tabela</b>, sem agregações, e incluir a PK e as colunas NOT NULL.`},
+{tp:"Views",q:`View: SELECT … FROM EMPLOYEE WHERE Dno = 5 WITH CHECK OPTION. Inserir pela view um funcionário com Dno = 8…`,o:["Funciona e ele aparece na view","É rejeitado","Fica com Dno = 5","Apaga a view"],a:1,
+ i:`O <b>WITH CHECK OPTION</b> obriga as linhas inseridas ou alteradas pela view a cumprir o <b>WHERE</b> da view. Dno = 8 não cumpre Dno = 5 → <b>rejeitado</b>.<br>Sem WITH CHECK OPTION, era inserido na tabela EMPLOYEE e "desaparecia" da view.`},
+{tp:"Views",q:`Fazer DROP VIEW apaga também os dados das tabelas usadas pela view.`,o:["Verdadeiro","Falso"],a:1,
+ i:`Apagar a view só apaga a <b>definição</b> (a query guardada). Os dados estão nas tabelas base e ficam intactos.`,
+ t:`Mas atenção: um INSERT, UPDATE ou DELETE feito ATRAVÉS da view altera mesmo a tabela base.`}
+];
+
+let pool=[], idx=0, right=0, wrongList=[], topic='Tudo';
+const $=s=>document.querySelector(s);
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function chips(){
+  const c=$('#chips'); c.innerHTML='';
+  ['Tudo',...TOPICS].forEach(t=>{
+    const n = t==='Tudo'?Q.length:Q.filter(x=>x.tp===t).length;
+    const b=document.createElement('button'); b.type='button'; b.className='chip'+(t===topic?' on':'');
+    b.innerHTML=`${t}<span class="n">${n}</span>`;
+    b.addEventListener('click',()=>{topic=t; chips(); start(Q.filter(x=>t==='Tudo'||x.tp===t));});
+    c.appendChild(b);
+  });
+}
+function start(list){ pool=list.slice(); idx=0; right=0; wrongList=[]; show(); }
+function show(){
+  const st=$('#stage');
+  if(idx>=pool.length) return end();
+  const x=pool[idx];
+  st.innerHTML=`<div class="card">
+    <div class="top"><span class="lbl">${x.tp}</span><span class="lbl">${idx+1} / ${pool.length} · ${right} certas</span></div>
+    <div class="prog"><i style="width:${idx/pool.length*100}%"></i></div>
+    <div class="qtext">${esc(x.q)}</div>
+    <div class="opts" id="opts"></div>
+    <div id="after"></div>
+    <div class="hint" style="margin-top:12px">Teclado: 1 a 4 para responder · Enter para avançar</div>
+  </div>`;
+  const box=$('#opts');
+  x.o.forEach((o,k)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='opt'; b.id='o'+k;
+    const code=/[σπρ⨝⟕÷γ×∩∪]|SELECT|PRIMARY|CHECK|UNIQUE/.test(o);
+    b.innerHTML=`<span class="k">${k+1}</span><span class="${code?'mono':''}">${esc(o)}</span>`;
+    b.addEventListener('click',()=>answer(k)); box.appendChild(b);
+  });
+}
+function answer(k){
+  const x=pool[idx]; if($('#o0').disabled) return;
+  x.o.forEach((_,j)=>{ const b=$('#o'+j); b.disabled=true; if(j===x.a) b.classList.add('right'); else if(j===k) b.classList.add('wrong'); });
+  const ok=k===x.a; if(ok) right++; else wrongList.push(x);
+  let h=`<div class="verdict ${ok?'ok':'no'}">${ok?'Certo ✓':'Não era essa ✗'} <span style="font:600 1rem var(--f-b);color:var(--muted)">· resposta: ${esc(x.o[x.a])}</span></div><div class="ex">`;
+  h+=`<div class="blk idea"><h3>A ideia</h3>${x.i}</div>`;
+  if(x.ex) h+=`<div class="blk"><h3>Exemplo</h3><div class="tw">${x.ex}</div></div>`;
+  if(x.t) h+=`<div class="blk trap"><h3>Cuidado</h3>${x.t}</div>`;
+  if(x.m) h+=`<div class="blk tip"><h3>Para não esquecer</h3>${x.m}</div>`;
+  h+=`</div><div class="next"><button class="btn" id="nx" type="button">${idx+1<pool.length?'Próxima':'Ver resumo'}</button></div>`;
+  $('#after').innerHTML=h; $('#nx').addEventListener('click',()=>{idx++; show(); window.scrollTo({top:$('#stage').offsetTop-10});}); $('#nx').focus({preventScroll:true});
+}
+function end(){
+  const st=$('#stage');
+  st.innerHTML=`<div class="card end"><div class="lbl">Fim · ${topic}</div>
+    <div class="big">${right} / ${pool.length}</div>
+    <p>${wrongList.length?'Estas são as que vale a pena rever:':'Acertaste todas, siga para outro tema 🔥'}</p>
+    <ul class="list">${wrongList.map(w=>`<li><b>${w.tp}</b> · ${esc(w.q)}</li>`).join('')}</ul>
+    <div class="row" style="margin-top:14px">
+      ${wrongList.length?'<button class="btn" id="redoW" type="button">Repetir só as que errei</button>':''}
+      <button class="btn ghost" id="redoA" type="button">Repetir o tema</button></div></div>`;
+  const w=wrongList.slice();
+  if(w.length) $('#redoW').addEventListener('click',()=>start(w));
+  $('#redoA').addEventListener('click',()=>start(Q.filter(x=>topic==='Tudo'||x.tp===topic)));
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  const x=pool[idx]; if(!x) return;
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=x.o.length&&!$('#o0').disabled){answer(n-1);}
+  else if(e.key==='Enter'&&$('#nx')){e.preventDefault(); $('#nx').click();}
+});
+chips(); start(Q);
+</script>
+</body>
+</html>
