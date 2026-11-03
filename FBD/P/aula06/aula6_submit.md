@@ -38,7 +38,7 @@ ORDER BY first_name ASC, last_name ASC;
 ### *e)* Consulta definida em d) mas só os autores da Califórnia (CA) cujo último nome é diferente de ‘Ringer’; 
 
 ```
-SELECT au_fname as first_name, au_lname as last_name , phone as telephone
+SELECT au_fname AS first_name, au_lname AS last_name , phone AS telephone
 FROM authors 
 WHERE state LIKE 'CA' AND au_lname NOT LIKE 'Ringer'
 ORDER BY first_name ASC, last_name ASC;
@@ -56,33 +56,41 @@ WHERE pub_name LIKE '%Bo%'
 ### *g)* Nome das editoras que têm pelo menos uma publicação do tipo ‘Business’; 
 
 ```
-Select pub_name
-FROM publishers as p JOIN titles as t ON p.pub_id = t.pub_id
-WHERE type Like 'Business';
+SELECT pub_name
+FROM publishers AS p JOIN titles AS t ON p.pub_id = t.pub_id
+WHERE type LIKE 'Business';
 ```
 
 ### *h)* Número total de vendas de cada editora; 
 
 ```
-... Write here your answer ...
+SELECT pub_name, SUM(qty) AS quantidade
+FROM publishers AS p JOIN titles AS t ON p.pub_id = t.pub_id JOIN sales AS s ON t.title_id = s.title_id
+GROUP BY pub_name
 ```
 
 ### *i)* Número total de vendas de cada editora agrupado por título; 
 
 ```
-... Write here your answer ...
+SELECT pub_name, title, SUM(qty) AS quantidade
+FROM publishers AS p JOIN titles AS t ON p.pub_id = t.pub_id JOIN sales AS s ON t.title_id = s.title_id
+GROUP BY title, pub_name
 ```
 
 ### *j)* Nome dos títulos vendidos pela loja ‘Bookbeat’; 
 
 ```
-... Write here your answer ...
+SELECT title, stor_name
+FROM titles AS t JOIN sales AS s ON t.title_id = s.title_id JOIN stores AS st ON s.stor_id = st.stor_id
+WHERE stor_name LIKE 'Bookbeat'
 ```
 
 ### *k)* Nome de autores que tenham publicações de tipos diferentes; 
 
 ```
-... Write here your answer ...
+SELECT au_fname, au_lname, COUNT([type]) AS tipos
+FROM authors AS a JOIN titleauthor as ta ON a.au_id = ta.au_id JOIN titles AS t ON ta.title_id = t.title_id
+GROUP BY au_lname, au_fname HAVING COUNT(DISTINCT[type])>1
 ```
 
 ### *l)* Para os títulos, obter o preço médio e o número total de vendas agrupado por tipo (type) e editora (pub_id);
