@@ -1,0 +1,614 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Simulacro FBD 1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: coluna única de leitura, estilo prova online; barra fixa em baixo com progresso e submissão */
+:root {
+  --bg: #eef1f5;
+  --card: #ffffff;
+  --ink: #16212f;
+  --muted: #5a6879;
+  --line: #d4dbe4;
+  --accent: #1c4f8f;
+  --accent-soft: #e3edf9;
+  --ok: #1d7a46;
+  --ok-soft: #e1f3e8;
+  --bad: #b3261e;
+  --bad-soft: #fbe6e4;
+  --warn: #8a5a00;
+  --warn-soft: #fff1d6;
+  --code-bg: #f1f4f8;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1620; --card: #17212e; --ink: #e6ebf2; --muted: #9aa8ba; --line: #2b3a4d;
+    --accent: #7db2f0; --accent-soft: #1b2f49; --ok: #5fd08e; --ok-soft: #14301f;
+    --bad: #ff8d84; --bad-soft: #3a1b19; --warn: #f2c066; --warn-soft: #382b10; --code-bg: #101a26;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1620; --card: #17212e; --ink: #e6ebf2; --muted: #9aa8ba; --line: #2b3a4d;
+  --accent: #7db2f0; --accent-soft: #1b2f49; --ok: #5fd08e; --ok-soft: #14301f;
+  --bad: #ff8d84; --bad-soft: #3a1b19; --warn: #f2c066; --warn-soft: #382b10; --code-bg: #101a26;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 110px;
+}
+.wrap { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+h1 { font-size: 1.55rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.1rem; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+.head { display: flex; flex-direction: column; gap: 12px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 0.82rem; color: var(--muted); }
+.chip b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rules { background: var(--accent-soft); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 4px; }
+.rules ul { margin: 0; padding-left: 18px; }
+.section { display: flex; flex-direction: column; gap: 12px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; padding-top: 6px; border-top: 2px solid var(--ink); }
+.section-head span { color: var(--muted); font-size: 0.85rem; }
+.q { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.q-top { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.q-n { font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+.q-n em { font-style: normal; font-weight: 500; margin-left: 8px; background: var(--code-bg); border-radius: 4px; padding: 1px 6px; font-size: 0.75rem; }
+.q-pts { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.q-text { font-size: 0.98rem; }
+.opts { display: flex; flex-direction: column; gap: 6px; }
+.opts.row { flex-direction: row; flex-wrap: wrap; }
+.opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; cursor: pointer; min-width: 0; }
+.opt:hover { border-color: var(--accent); }
+.opt input { margin-top: 3px; flex: none; accent-color: var(--accent); }
+.opt span { min-width: 0; overflow-wrap: anywhere; }
+.opt.expr span { font-family: var(--mono); font-size: 0.85rem; }
+.opts.row .opt { flex: 0 0 auto; }
+.clear { align-self: flex-start; background: none; border: none; color: var(--accent); font: inherit; font-size: 0.82rem; cursor: pointer; padding: 0; text-decoration: underline; }
+.schema { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+.schema table { border-collapse: collapse; font-size: 0.8rem; font-family: var(--mono); min-width: 560px; }
+.schema td { padding: 3px 10px 3px 0; vertical-align: top; }
+.schema td:first-child { font-weight: 500; color: var(--accent); white-space: nowrap; }
+.scenario { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.scenario ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 6px; }
+.diagram svg { display: block; min-width: 640px; width: 100%; height: auto; }
+.diagram text { font-family: var(--sans); font-size: 14px; fill: var(--ink); }
+.diagram .shape { fill: var(--card); stroke: var(--ink); stroke-width: 1.6; }
+.diagram .line { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+.hint { font-size: 0.85rem; color: var(--muted); }
+.note { background: var(--warn-soft); color: var(--ink); border-left: 3px solid var(--warn); padding: 8px 12px; border-radius: 4px; font-size: 0.88rem; }
+.paper { display: flex; flex-direction: column; gap: 10px; }
+.reveal { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 7px 12px; font: inherit; font-size: 0.88rem; cursor: pointer; align-self: flex-start; }
+:root[data-theme="dark"] .reveal { color: #0b1420; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .reveal { color: #0b1420; } }
+.solution { background: var(--code-bg); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.solution pre { margin: 0; font-family: var(--mono); font-size: 0.82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.selfgrade { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.88rem; }
+.selfgrade label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.selfgrade input { accent-color: var(--accent); }
+.fb { display: none; border-radius: 6px; padding: 8px 12px; font-size: 0.9rem; }
+.q.ok .fb, .q.bad .fb, .q.blank .fb { display: block; }
+.q.ok { border-color: var(--ok); }
+.q.bad { border-color: var(--bad); }
+.q.blank { border-color: var(--warn); }
+.q.ok .fb { background: var(--ok-soft); }
+.q.bad .fb { background: var(--bad-soft); }
+.q.blank .fb { background: var(--warn-soft); }
+.fb b { display: block; margin-bottom: 2px; }
+.q.locked .opt { cursor: default; }
+.opt.is-right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
+.result { background: var(--card); border: 2px solid var(--ink); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 16px; }
+.result .score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.result .big { font-size: 2.6rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.result .of { color: var(--muted); }
+.breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.bk { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.bk span { color: var(--muted); font-size: 0.8rem; }
+.bk b { font-variant-numeric: tabular-nums; }
+.topics { display: flex; flex-direction: column; gap: 6px; }
+.topic { display: grid; grid-template-columns: 54px 1fr 110px; gap: 10px; align-items: center; font-size: 0.85rem; }
+.bar { height: 10px; background: var(--code-bg); border-radius: 5px; overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar .g { background: var(--ok); }
+.bar .r { background: var(--bad); }
+.bar .y { background: var(--warn); }
+.topic small { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.bottombar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.bottombar .in { max-width: 820px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.prog { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; min-width: 0; }
+.prog .bar i { background: var(--accent); }
+.prog small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+:root[data-theme="dark"] .btn { color: #0b1420; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn { color: #0b1420; } }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn:focus-visible, .reveal:focus-visible, .clear:focus-visible, .opt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.timer.low b { color: var(--bad); }
+@media (max-width: 520px) { .topic { grid-template-columns: 46px 1fr; } .topic small { grid-column: 1 / -1; text-align: left; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap" id="app">
+  <header class="head">
+    <h1>Simulacro de Teste 1 · Fundamentos de Base de Dados</h1>
+    <div class="meta">
+      <span class="chip">Matéria: <b>BD1 a BD7</b></span>
+      <span class="chip">Cotação: <b>20 valores</b></span>
+      <span class="chip timer" id="timerChip">Tempo: <b id="timer">55:00</b></span>
+      <span class="chip">Respondidas: <b id="answeredChip">0</b></span>
+    </div>
+    <div class="rules">
+      <b>Como no teste de 2022 (mesmas regras de cotação)</b>
+      <ul>
+        <li>Verdadeiro/Falso: 24 perguntas de 0,5 valores. Erradas penalizam 25% nas primeiras 5 e 50% nas restantes.</li>
+        <li>Escolha múltipla: 3 perguntas de AR de 0,75 valores, e 7 perguntas sobre o DER (1 de seleção múltipla e 6 de cardinalidade). Erradas penalizam 25%.</li>
+        <li>Exercício final em papel: 2,6 valores, autoavaliado depois de abrires a solução.</li>
+        <li>Em branco não penaliza. O cronómetro é indicativo e não bloqueia o teste.</li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="section" id="secA"></section>
+  <section class="section" id="secB"></section>
+  <section class="section" id="secC"></section>
+  <section class="section" id="secD"></section>
+  <div id="resultSlot"></div>
+</div>
+
+<div class="bottombar">
+  <div class="in">
+    <div class="prog">
+      <div class="bar"><i id="progBar" style="width:0%"></i></div>
+      <small id="progTxt">0 de 35 respondidas</small>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="resetBtn" type="button">Recomeçar</button>
+      <button class="btn" id="submitBtn" type="button">Submeter teste</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var TF = [
+    { t: "BD1", q: "A independência física dos dados permite alterar a organização dos ficheiros em disco sem alterar o esquema lógico nem as aplicações.", a: true, e: "É o objetivo do nível interno da arquitetura ANSI/SPARC: mudar o armazenamento sem tocar no nível lógico." },
+    { t: "BD1", q: "No modelo hierárquico, um registo filho pode ter vários pais.", a: false, e: "Na hierarquia cada filho tem um só pai. Ter vários pais é o que distingue o modelo em rede." },
+    { t: "BD2", q: "Num DER, um atributo derivado representa-se com uma elipse dupla.", a: false, e: "O atributo derivado é a elipse tracejada. A elipse dupla é o atributo multivalor." },
+    { t: "BD2", q: "Uma entidade fraca só se identifica com a ajuda da chave da entidade forte a que está ligada pelo relacionamento identificador.", a: true, e: "Tem apenas chave parcial. Na conversão, a PK é a PK do dono mais a chave parcial." },
+    { t: "BD2", q: "Numa IS-A total e disjunta, cada instância da superclasse pertence a exatamente uma subclasse.", a: true, e: "Total significa que pertence a pelo menos uma. Disjunta significa que não pertence a mais do que uma." },
+    { t: "BD2", q: "Na notação (min,max), (0,N) junto a uma entidade indica participação total.", a: false, e: "min = 0 é participação parcial (opcional). A participação total é min = 1." },
+    { t: "BD3", q: "Numa relação do modelo relacional podem existir dois tuplos exatamente iguais.", a: false, e: "Uma relação é um conjunto de tuplos, por isso não há repetidos. A chave primária também o garante." },
+    { t: "BD3", q: "Na conversão de um relacionamento 1:N para o modelo relacional, a chave estrangeira fica na tabela do lado 1.", a: false, e: "A FK vai sempre para o lado N, o lado dos muitos." },
+    { t: "BD3", q: "Toda a chave candidata é uma superchave.", a: true, e: "A chave candidata é uma superchave mínima: não se pode tirar nenhum atributo sem perder a unicidade." },
+    { t: "BD3", q: "Uma chave estrangeira pode ter o valor NULL, se não estiver declarada NOT NULL nem fizer parte da chave primária.", a: true, e: "A integridade referencial exige que o valor exista na PK referenciada ou seja NULL." },
+    { t: "BD4", q: "Uma restrição CHECK deixa passar uma linha quando a condição avalia como desconhecida, por causa de um NULL.", a: true, e: "O CHECK só rejeita quando a condição é falsa. Desconhecido passa." },
+    { t: "BD4", q: "Em SQL Server, uma tabela referenciada por uma FK de outra tabela pode ser apagada com DROP TABLE, desde que esteja vazia.", a: false, e: "Mesmo vazia, o DROP falha enquanto a FK existir. Primeiro apaga-se a constraint (ou a tabela que referencia). O SQL Server não tem DROP ... CASCADE." },
+    { t: "BD4", q: "ON DELETE SET NULL põe a chave estrangeira a NULL nas linhas que referenciam a linha apagada.", a: true, e: "A ação aplica-se às linhas que apontam para a apagada. Essas linhas sobrevivem, com a FK a NULL." },
+    { t: "BD4", q: "DELETE FROM T e DROP TABLE T têm o mesmo efeito sobre a tabela T.", a: false, e: "O DELETE apaga linhas e a tabela fica. O DROP TABLE remove a própria tabela, estrutura incluída." },
+    { t: "BD4", q: "Uma chave estrangeira pode referenciar uma coluna declarada UNIQUE, e não apenas uma chave primária.", a: true, e: "A FK pode referenciar uma PK ou uma UNIQUE, e tem de cobrir a chave inteira." },
+    { t: "BD5", q: "A projeção π elimina os tuplos repetidos do resultado.", a: true, e: "Em álgebra relacional o resultado é um conjunto, por isso não há duplicados. No SQL é preciso DISTINCT." },
+    { t: "BD5", q: "R − S e S − R devolvem sempre o mesmo resultado.", a: false, e: "A diferença não é comutativa. R − S são os tuplos de R que não estão em S." },
+    { t: "BD5", q: "Um natural join entre duas relações sem nenhum atributo com o mesmo nome equivale a um produto cartesiano.", a: true, e: "Sem atributos comuns não há condição de junção, por isso todos os pares combinam." },
+    { t: "BD5", q: "Um left outer join devolve sempre, pelo menos, tantos tuplos como a relação da esquerda.", a: true, e: "Cada tuplo da esquerda aparece pelo menos uma vez, com NULLs se não houver correspondência." },
+    { t: "BD6", q: "COUNT(coluna) conta também as linhas em que essa coluna é NULL.", a: false, e: "Só COUNT(*) conta todas as linhas. COUNT(coluna) ignora os NULL." },
+    { t: "BD6", q: "UNION mantém os tuplos duplicados, e para os eliminar usa-se UNION ALL.", a: false, e: "É ao contrário. UNION elimina duplicados e UNION ALL mantém-nos." },
+    { t: "BD6", q: "Se a subconsulta de um NOT IN devolver algum NULL, o NOT IN não devolve linha nenhuma.", a: true, e: "Comparar com NULL dá desconhecido, e o WHERE só deixa passar o verdadeiro. Por isso se usa NOT EXISTS." },
+    { t: "BD7", q: "Uma view guarda uma cópia física dos dados das tabelas base.", a: false, e: "A view guarda só a query. Cada utilização vai buscar os dados atuais às tabelas." },
+    { t: "BD7", q: "Com WITH CHECK OPTION, um INSERT feito através da view é rejeitado se a linha não cumprir o WHERE da view.", a: true, e: "Sem a opção, a linha entraria na tabela e desapareceria da view." }
+  ];
+
+  var MCQ = [
+    { t: "BD5", q: "Qual das expressões de AR devolve, para cada projeto, o nome e o total de horas trabalhadas?",
+      o: ["Pname ℑ count(Hours) (project ⨝ Pnumber=Pno works_on)", "Pname ℑ sum(Hours) (project ⨝ Pnumber=Essn works_on)", "Pname ℑ sum(Hours) (project ⨝ Pnumber=Pno works_on)", "Pnumber ℑ sum(Hours) (project)"],
+      c: 2, e: "Agrupa por Pname e soma as horas, juntando project e works_on por Pnumber=Pno. A primeira conta registos em vez de somar horas. A segunda junta pelas colunas erradas (Pnumber=Essn). A quarta pede Hours, que não existe em project." },
+    { t: "BD5", q: "Qual das expressões de AR devolve o nome dos funcionários que não têm dependentes?",
+      o: ["π Fname, Lname (σ Essn = null (employee ⟖ Ssn=Essn dependent))", "π Fname, Lname (σ Essn = null (employee ⟕ Ssn=Essn dependent))", "π Fname, Lname (σ Essn = null (employee ⨝ Ssn=Essn dependent))", "π Fname, Lname (σ Ssn = null (employee ⟕ Ssn=Essn dependent))"],
+      c: 1, e: "É preciso preservar o lado dos funcionários (⟕) e depois testar o Essn a null, que só acontece sem correspondência. Com ⟖ preserva-se o lado dos dependentes. Com ⨝ os funcionários sem dependentes desaparecem. Na última, o Ssn nunca é null." },
+    { t: "BD5", q: "Qual das expressões de AR devolve o Essn dos funcionários que trabalham em todos os projetos controlados pelo departamento 5?",
+      o: ["π Essn, Pno (works_on) ÷ π Pnumber (σ Dnum=5 (project))", "π Essn (works_on) ÷ ρ Pno←Pnumber (π Pnumber (σ Dnum=5 (project)))", "π Essn, Pno (works_on) ⨝ Pno=Pnumber (σ Dnum=5 (project))", "π Essn, Pno (works_on) ÷ ρ Pno←Pnumber (π Pnumber (σ Dnum=5 (project)))"],
+      c: 3, e: "É uma divisão, com o divisor renomeado para o mesmo nome (Pno) que tem no dividendo. A primeira esquece o ρ. Na segunda, o dividendo não tem Pno. A terceira dá os que trabalham em pelo menos um projeto, e não em todos." }
+  ];
+
+  var CARD_OPTS = ["1 | Sim", "1 | Não", "N | Sim", "N | Não"];
+  var CARD = [
+    { q: "Para o par “Sala – tem” (Entidade – relacionamento), defina a sua Cardinalidade | Obrigatoriedade:", o: ["N | Sim", "N | Não", "1 | Não", "1 | Sim"], c: "1 | Sim", e: "Cada sessão pertence a uma só sala (1), e todas as salas têm sessões (Sim)." },
+    { q: "Para o par “Sessão – tem”, defina a sua Cardinalidade | Obrigatoriedade:", o: ["1 | Sim", "N | Sim", "1 | Não", "N | Não"], c: "N | Sim", e: "Uma sala tem muitas sessões (N), e toda a sessão pertence a uma sala (Sim, por ser entidade fraca)." },
+    { q: "Para o par “Filme – exibe”, defina a sua Cardinalidade | Obrigatoriedade:", o: ["N | Não", "1 | Sim", "1 | Não", "N | Sim"], c: "1 | Não", e: "Cada sessão exibe um só filme (1), e há filmes sem qualquer sessão (Não)." },
+    { q: "Para o par “Sessão – exibe”, defina a sua Cardinalidade | Obrigatoriedade:", o: ["N | Sim", "1 | Não", "N | Não", "1 | Sim"], c: "N | Sim", e: "Um filme tem muitas sessões (N), e toda a sessão exibe um filme (Sim)." },
+    { q: "Para o par “Sessão – emite”, defina a sua Cardinalidade | Obrigatoriedade:", o: ["1 | Não", "N | Sim", "1 | Sim", "N | Não"], c: "1 | Não", e: "Cada bilhete é de uma só sessão (1), e há sessões sem bilhetes vendidos (Não)." },
+    { q: "Para o par “Bilhete – emite”, defina a sua Cardinalidade | Obrigatoriedade:", o: ["1 | Sim", "N | Não", "N | Sim", "1 | Não"], c: "N | Sim", e: "Uma sessão tem muitos bilhetes (N), e todo o bilhete pertence a uma sessão (Sim, por ser entidade fraca)." }
+  ];
+
+  var MULTI = {
+    q: "Identifique os relacionamentos de identificação (Entidade Forte – Relacionamento – Entidade Fraca):",
+    o: ["Sala – tem – Sessão", "Sessão – tem – Sala", "Filme – exibe – Sessão", "Sessão – exibe – Filme", "Sessão – emite – Bilhete", "Bilhete – emite – Sessão", "Sala – tem – Bilhete", "Filme – emite – Bilhete"],
+    c: [0, 4],
+    e: "As entidades fracas são a Sessão (identificada pela Sala) e o Bilhete (identificado pela Sessão). O relacionamento identificador liga sempre a forte à fraca, por esta ordem."
+  };
+
+  var PAPER = [
+    { pts: 1.0, q: "a) Converta o DER do cinema para o modelo relacional (tabelas, chaves primárias e chaves estrangeiras).",
+      s: "Sala(numero PK, lotacao)\nFilme(codigo PK, titulo, duracao)\nSessao(sala FK→Sala, inicio, filme FK→Filme NOT NULL)\n   PK (sala, inicio)\nBilhete(sala, inicio, lugar, preco)\n   PK (sala, inicio, lugar)\n   FK (sala, inicio) → Sessao(sala, inicio)",
+      n: "Entidade fraca: a PK é a PK do dono mais a chave parcial (Sessao: sala + inicio; Bilhete: sala + inicio + lugar). O relacionamento Filme–Sessão é 1:N, por isso a FK fica em Sessao, e é NOT NULL porque a participação da Sessão é total." },
+    { pts: 1.0, q: "b) Em SQL, indique o título e o número de bilhetes vendidos de cada filme, só dos filmes com mais de 100 bilhetes.",
+      s: "SELECT F.titulo, COUNT(*) AS n_bilhetes\nFROM Filme AS F\n  JOIN Sessao AS S ON S.filme = F.codigo\n  JOIN Bilhete AS B ON B.sala = S.sala AND B.inicio = S.inicio\nGROUP BY F.codigo, F.titulo\nHAVING COUNT(*) > 100;",
+      n: "A junção com Bilhete usa a chave inteira da sessão (sala e inicio). O filtro por agregado vai no HAVING, não no WHERE. Agrupar também por F.codigo evita juntar dois filmes com o mesmo título." },
+    { pts: 0.6, q: "c) Em álgebra relacional, indique o título dos filmes que ainda não têm nenhuma sessão.",
+      s: "π titulo (σ sala = null (Filme ⟕ codigo=filme Sessao))",
+      n: "Preserva-se o lado dos filmes (⟕) e testa-se a coluna sala a null, que só acontece quando não há sessão correspondente." }
+  ];
+
+  var SECTIONS = {
+    tf: { pts: 0.5, firstPen: 0.25, nextPen: 0.5, firstN: 5 },
+    mcq: { pts: 0.75, pen: 0.25 },
+    multi: { pts: 0.9, plus: 0.45, minus: 0.225 },
+    card: { pts: 0.375, pen: 0.25 }
+  };
+
+  var KEY = "fbd-sim1-v1";
+  var state = { tf: {}, mcq: {}, card: {}, multi: [], paper: {}, submitted: false };
+  var total = TF.length + MCQ.length + 1 + CARD.length;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var s = JSON.parse(raw); if (s && !s.submitted) { state = s; } }
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function fmt(n) { return (Math.round(n * 1000) / 1000).toString().replace(".", ","); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function qHead(n, tag, pts) {
+    return '<div class="q-top"><span class="q-n">Pergunta ' + n + (tag ? '<em>' + tag + '</em>' : '') + '</span><span class="q-pts">Nota: ' + fmt(pts) + '</span></div>';
+  }
+
+  function renderA() {
+    var h = '<div class="section-head"><h2>Parte A · Verdadeiro ou Falso</h2><span>' + TF.length + ' perguntas · 0,5 cada</span></div>';
+    TF.forEach(function (it, i) {
+      var n = i + 1;
+      h += '<div class="q" id="tf' + i + '">' + qHead(n, it.t, 0.5) +
+        '<p class="q-text">' + esc(it.q) + '</p>' +
+        '<div class="opts">' +
+        '<label class="opt"><input type="radio" name="tf' + i + '" value="true"><span>Verdadeiro</span></label>' +
+        '<label class="opt"><input type="radio" name="tf' + i + '" value="false"><span>Falso</span></label></div>' +
+        '<button class="clear" type="button" data-clear="tf' + i + '">Limpar a minha escolha</button>' +
+        '<div class="fb"></div></div>';
+    });
+    document.getElementById("secA").innerHTML = h;
+  }
+
+  function renderB() {
+    var h = '<div class="section-head"><h2>Parte B · Álgebra relacional</h2><span>' + MCQ.length + ' perguntas · 0,75 cada</span></div>';
+    h += '<div class="schema"><table>' +
+      '<tr><td>employee</td><td>(Fname, Minit, Lname, Ssn, Bdate, Address, Sex, Salary, Super_ssn, Dno)</td></tr>' +
+      '<tr><td>department</td><td>(Dname, Dnumber, Mgr_ssn, Mgr_start_date)</td></tr>' +
+      '<tr><td>dept_locations</td><td>(Dnumber, Dlocation)</td></tr>' +
+      '<tr><td>project</td><td>(Pname, Pnumber, Plocation, Dnum)</td></tr>' +
+      '<tr><td>works_on</td><td>(Essn, Pno, Hours)</td></tr>' +
+      '<tr><td>dependent</td><td>(Essn, Dependent_name, Sex, Bdate, Relationship)</td></tr>' +
+      '</table></div>';
+    h += '<p class="hint">Notação: <code>G ℑ f(x) (R)</code> agrupa por G e aplica a função de agregação. <code>⟕</code> e <code>⟖</code> são as junções externas esquerda e direita. <code>ρ A←B</code> renomeia B para A.</p>';
+    MCQ.forEach(function (it, i) {
+      var n = TF.length + i + 1;
+      h += '<div class="q" id="mc' + i + '">' + qHead(n, it.t, 0.75) +
+        '<p class="q-text">' + esc(it.q) + '</p><div class="opts">';
+      it.o.forEach(function (o, k) {
+        h += '<label class="opt expr" data-k="' + k + '"><input type="radio" name="mc' + i + '" value="' + k + '"><span>' + esc(o) + '</span></label>';
+      });
+      h += '</div><button class="clear" type="button" data-clear="mc' + i + '">Limpar a minha escolha</button><div class="fb"></div></div>';
+    });
+    document.getElementById("secB").innerHTML = h;
+  }
+
+  function diagram() {
+    var dbl = function (x, y, w, hgt, label) {
+      return '<rect class="shape" x="' + x + '" y="' + y + '" width="' + w + '" height="' + hgt + '"/>' +
+        '<rect class="shape" x="' + (x + 5) + '" y="' + (y + 5) + '" width="' + (w - 10) + '" height="' + (hgt - 10) + '"/>' +
+        '<text x="' + (x + w / 2) + '" y="' + (y + hgt / 2 + 5) + '" text-anchor="middle">' + label + '</text>';
+    };
+    var rect = function (x, y, w, hgt, label) {
+      return '<rect class="shape" x="' + x + '" y="' + y + '" width="' + w + '" height="' + hgt + '"/>' +
+        '<text x="' + (x + w / 2) + '" y="' + (y + hgt / 2 + 5) + '" text-anchor="middle">' + label + '</text>';
+    };
+    var dia = function (cx, cy, w, hgt, label, d) {
+      var p = function (k) { return (cx) + ',' + (cy - hgt / 2 * k) + ' ' + (cx + w / 2 * k) + ',' + cy + ' ' + cx + ',' + (cy + hgt / 2 * k) + ' ' + (cx - w / 2 * k) + ',' + cy; };
+      return '<polygon class="shape" points="' + p(1) + '"/>' + (d ? '<polygon class="shape" points="' + p(0.82) + '"/>' : '') +
+        '<text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">' + label + '</text>';
+    };
+    return '<svg viewBox="0 0 760 330" role="img" aria-label="DER do cinema, sem atributos">' +
+      '<line class="line" x1="150" y1="110" x2="205" y2="110"/><line class="line" x1="295" y1="110" x2="350" y2="110"/>' +
+      '<line class="line" x1="470" y1="110" x2="525" y2="110"/><line class="line" x1="615" y1="110" x2="650" y2="110"/>' +
+      '<line class="line" x1="410" y1="135" x2="410" y2="190"/><line class="line" x1="410" y1="250" x2="410" y2="270"/>' +
+      rect(40, 85, 110, 50, "Sala") + dia(250, 110, 90, 60, "tem", true) + dbl(350, 85, 120, 50, "Sessão") +
+      dia(570, 110, 90, 60, "exibe", false) + rect(650, 85, 100, 50, "Filme") +
+      dia(410, 220, 90, 60, "emite", true) + dbl(350, 270, 120, 50, "Bilhete") +
+      '</svg>';
+  }
+
+  function renderC() {
+    var h = '<div class="section-head"><h2>Parte C · Desenho conceptual (DER)</h2><span>1 pergunta de seleção múltipla + ' + CARD.length + ' de cardinalidade</span></div>';
+    h += '<div class="scenario"><p><b>Considere o DER abaixo, sem atributos, de um sistema de gestão de um cinema, e o enunciado:</b></p><ul>' +
+      '<li>Uma <b>Sala</b> tem número (identificador) e lotação. Todas as salas têm sessões atribuídas.</li>' +
+      '<li>Uma <b>Sessão</b> decorre numa só sala, identifica-se pela sala e pela hora de início, e só existe enquanto a sala existir.</li>' +
+      '<li>Cada sessão exibe exatamente um <b>Filme</b> (código, título, duração). Um filme pode ter várias sessões, e há filmes ainda sem nenhuma.</li>' +
+      '<li>Um <b>Bilhete</b> (lugar, preço) pertence sempre a uma só sessão e identifica-se pelo lugar dentro dessa sessão. Uma sessão pode ter zero ou muitos bilhetes vendidos.</li></ul>' +
+      '<div class="diagram">' + diagram() + '</div>' +
+      '<p class="hint"><b>Convenção:</b> a cardinalidade é a letra que a notação de Chen põe junto dessa entidade (1 ou N). A obrigatoriedade é “Sim” se todas as instâncias da entidade participam no relacionamento (participação total).</p></div>';
+    h += '<div class="q" id="multi">' + qHead(TF.length + MCQ.length + 1, "BD2", 0.9) +
+      '<p class="q-text">' + esc(MULTI.q) + '</p><p class="hint">Selecione uma ou mais opções de resposta.</p><div class="opts">';
+    MULTI.o.forEach(function (o, k) {
+      h += '<label class="opt" data-k="' + k + '"><input type="checkbox" name="multi" value="' + k + '"><span>' + esc(String.fromCharCode(97 + k) + ". " + o) + '</span></label>';
+    });
+    h += '</div><div class="fb"></div></div>';
+    CARD.forEach(function (it, i) {
+      var n = TF.length + MCQ.length + 2 + i;
+      h += '<div class="q" id="cd' + i + '">' + qHead(n, "BD2", 0.375) +
+        '<p class="q-text">' + esc(it.q) + '</p><div class="opts">';
+      it.o.forEach(function (o) {
+        h += '<label class="opt" data-v="' + o + '"><input type="radio" name="cd' + i + '" value="' + o + '"><span>' + o + '</span></label>';
+      });
+      h += '</div><button class="clear" type="button" data-clear="cd' + i + '">Limpar a minha escolha</button><div class="fb"></div></div>';
+    });
+    document.getElementById("secC").innerHTML = h;
+  }
+
+  function renderD() {
+    var h = '<div class="section-head"><h2>Parte D · Exercício final em papel</h2><span>2,6 valores · autoavaliado</span></div>';
+    h += '<p class="hint">Resolve no papel, com o DER do cinema da parte C. Só depois abre a solução e compara. Escolhe quanto acertaste em cada alínea.</p>';
+    PAPER.forEach(function (it, i) {
+      h += '<div class="q paper" id="pp' + i + '">' + qHead("D" + (i + 1), "", it.pts) +
+        '<p class="q-text">' + esc(it.q) + '</p>' +
+        '<button class="reveal" type="button" data-reveal="' + i + '">Ver solução</button>' +
+        '<div class="solution" id="sol' + i + '" hidden><pre>' + esc(it.s) + '</pre><p>' + esc(it.n) + '</p></div>' +
+        '<div class="selfgrade">' +
+        '<label><input type="radio" name="pp' + i + '" value="1"> Acertei tudo</label>' +
+        '<label><input type="radio" name="pp' + i + '" value="0.5"> Acertei metade</label>' +
+        '<label><input type="radio" name="pp' + i + '" value="0"> Errei ou não fiz</label></div></div>';
+    });
+    document.getElementById("secD").innerHTML = h;
+  }
+
+  function restore() {
+    TF.forEach(function (_, i) {
+      var v = state.tf[i];
+      if (v !== undefined) { var el = document.querySelector('input[name="tf' + i + '"][value="' + v + '"]'); if (el) el.checked = true; }
+    });
+    MCQ.forEach(function (_, i) {
+      var v = state.mcq[i];
+      if (v !== undefined) { var el = document.querySelector('input[name="mc' + i + '"][value="' + v + '"]'); if (el) el.checked = true; }
+    });
+    CARD.forEach(function (_, i) {
+      var v = state.card[i];
+      if (v !== undefined) { var el = document.querySelector('input[name="cd' + i + '"][value="' + v + '"]'); if (el) el.checked = true; }
+    });
+    (state.multi || []).forEach(function (k) { var el = document.querySelector('input[name="multi"][value="' + k + '"]'); if (el) el.checked = true; });
+    PAPER.forEach(function (_, i) {
+      var v = state.paper[i];
+      if (v !== undefined) { var el = document.querySelector('input[name="pp' + i + '"][value="' + v + '"]'); if (el) el.checked = true; }
+    });
+  }
+
+  function answered() {
+    var n = Object.keys(state.tf).length + Object.keys(state.mcq).length + Object.keys(state.card).length + ((state.multi || []).length ? 1 : 0);
+    return n;
+  }
+  function updateProgress() {
+    var n = answered();
+    document.getElementById("answeredChip").textContent = n + "/" + total;
+    document.getElementById("progTxt").textContent = n + " de " + total + " respondidas";
+    document.getElementById("progBar").style.width = Math.round(n / total * 100) + "%";
+  }
+
+  function onChange(e) {
+    if (state.submitted) return;
+    var t = e.target;
+    if (t.type === "radio") {
+      var nm = t.name;
+      if (nm.indexOf("tf") === 0) state.tf[nm.slice(2)] = t.value;
+      else if (nm.indexOf("mc") === 0) state.mcq[nm.slice(2)] = t.value;
+      else if (nm.indexOf("cd") === 0) state.card[nm.slice(2)] = t.value;
+      else if (nm.indexOf("pp") === 0) state.paper[nm.slice(2)] = t.value;
+    } else if (t.type === "checkbox") {
+      var arr = [];
+      document.querySelectorAll('input[name="multi"]:checked').forEach(function (c) { arr.push(Number(c.value)); });
+      state.multi = arr;
+    }
+    save(); updateProgress();
+  }
+
+  function onClick(e) {
+    var t = e.target;
+    var c = t.getAttribute && t.getAttribute("data-clear");
+    if (c && !state.submitted) {
+      document.querySelectorAll('input[name="' + c + '"]').forEach(function (r) { r.checked = false; });
+      if (c.indexOf("tf") === 0) delete state.tf[c.slice(2)];
+      else if (c.indexOf("mc") === 0) delete state.mcq[c.slice(2)];
+      else if (c.indexOf("cd") === 0) delete state.card[c.slice(2)];
+      save(); updateProgress();
+    }
+    var r = t.getAttribute && t.getAttribute("data-reveal");
+    if (r !== null && r !== undefined && r !== false && t.classList && t.classList.contains("reveal")) {
+      var box = document.getElementById("sol" + r);
+      box.hidden = !box.hidden;
+      t.textContent = box.hidden ? "Ver solução" : "Esconder solução";
+    }
+  }
+
+  function mark(el, status, html) {
+    el.classList.remove("ok", "bad", "blank");
+    el.classList.add(status, "locked");
+    el.querySelector(".fb").innerHTML = html;
+  }
+
+  function submit() {
+    state.submitted = true;
+    document.querySelectorAll("input").forEach(function (i) { if (i.name.indexOf("pp") !== 0) i.disabled = true; });
+    var topics = {};
+    function tally(tag, st) {
+      topics[tag] = topics[tag] || { ok: 0, bad: 0, blank: 0 };
+      topics[tag][st]++;
+    }
+    var scoreA = 0, wrong = 0, okA = 0, badA = 0;
+    TF.forEach(function (it, i) {
+      var el = document.getElementById("tf" + i);
+      var v = state.tf[i];
+      var right = it.a ? "Verdadeiro" : "Falso";
+      if (v === undefined) {
+        tally(it.t, "blank");
+        mark(el, "blank", "<b>Em branco · 0 valores</b>Resposta certa: " + right + ". " + esc(it.e));
+      } else if ((v === "true") === it.a) {
+        scoreA += SECTIONS.tf.pts; okA++; tally(it.t, "ok");
+        mark(el, "ok", "<b>Certo · +0,5</b>" + esc(it.e));
+      } else {
+        wrong++; badA++;
+        var pen = SECTIONS.tf.pts * (wrong <= SECTIONS.tf.firstN ? SECTIONS.tf.firstPen : SECTIONS.tf.nextPen);
+        scoreA -= pen; tally(it.t, "bad");
+        mark(el, "bad", "<b>Errado · −" + fmt(pen) + "</b>Resposta certa: " + right + ". " + esc(it.e));
+      }
+    });
+    scoreA = Math.max(0, scoreA);
+
+    var scoreB = 0, okB = 0;
+    MCQ.forEach(function (it, i) {
+      var el = document.getElementById("mc" + i);
+      var v = state.mcq[i];
+      el.querySelectorAll(".opt").forEach(function (o) {
+        var k = Number(o.getAttribute("data-k"));
+        if (k === it.c) o.classList.add("is-right");
+        else if (v !== undefined && k === Number(v)) o.classList.add("is-wrong");
+      });
+      if (v === undefined) { tally(it.t, "blank"); mark(el, "blank", "<b>Em branco · 0 valores</b>" + esc(it.e)); }
+      else if (Number(v) === it.c) { scoreB += SECTIONS.mcq.pts; okB++; tally(it.t, "ok"); mark(el, "ok", "<b>Certo · +0,75</b>" + esc(it.e)); }
+      else { var p = SECTIONS.mcq.pts * SECTIONS.mcq.pen; scoreB -= p; tally(it.t, "bad"); mark(el, "bad", "<b>Errado · −" + fmt(p) + "</b>" + esc(it.e)); }
+    });
+    scoreB = Math.max(0, scoreB);
+
+    var scoreC = 0, okC = 0;
+    var mEl = document.getElementById("multi");
+    var sel = state.multi || [];
+    var good = 0, badSel = 0;
+    mEl.querySelectorAll(".opt").forEach(function (o) {
+      var k = Number(o.getAttribute("data-k"));
+      var isRight = MULTI.c.indexOf(k) >= 0;
+      var chosen = sel.indexOf(k) >= 0;
+      if (isRight) o.classList.add("is-right");
+      if (chosen && !isRight) o.classList.add("is-wrong");
+      if (chosen && isRight) good++;
+      if (chosen && !isRight) badSel++;
+    });
+    var ms = Math.max(0, Math.min(SECTIONS.multi.pts, good * SECTIONS.multi.plus - badSel * SECTIONS.multi.minus));
+    scoreC += ms;
+    if (sel.length === 0) { tally("BD2", "blank"); mark(mEl, "blank", "<b>Em branco · 0 valores</b>" + esc(MULTI.e)); }
+    else if (good === MULTI.c.length && badSel === 0) { okC++; tally("BD2", "ok"); mark(mEl, "ok", "<b>Certo · +" + fmt(ms) + "</b>" + esc(MULTI.e)); }
+    else { tally("BD2", "bad"); mark(mEl, "bad", "<b>Parcial · " + fmt(ms) + " de 0,9</b>Cada opção certa vale +0,45 e cada opção errada tira 0,225. " + esc(MULTI.e)); }
+
+    CARD.forEach(function (it, i) {
+      var el = document.getElementById("cd" + i);
+      var v = state.card[i];
+      el.querySelectorAll(".opt").forEach(function (o) {
+        var val = o.getAttribute("data-v");
+        if (val === it.c) o.classList.add("is-right");
+        else if (v !== undefined && val === v) o.classList.add("is-wrong");
+      });
+      if (v === undefined) { tally("BD2", "blank"); mark(el, "blank", "<b>Em branco · 0 valores</b>" + esc(it.e)); }
+      else if (v === it.c) { scoreC += SECTIONS.card.pts; okC++; tally("BD2", "ok"); mark(el, "ok", "<b>Certo · +0,375</b>" + esc(it.e)); }
+      else { var p2 = SECTIONS.card.pts * SECTIONS.card.pen; scoreC -= p2; tally("BD2", "bad"); mark(el, "bad", "<b>Errado · −" + fmt(p2) + "</b>" + esc(it.e)); }
+    });
+    scoreC = Math.max(0, scoreC);
+
+    var scoreD = 0, paperDone = 0;
+    PAPER.forEach(function (it, i) {
+      var v = state.paper[i];
+      if (v !== undefined) { scoreD += it.pts * Number(v); paperDone++; }
+    });
+
+    var totalScore = scoreA + scoreB + scoreC + scoreD;
+    var noPaper = scoreA + scoreB + scoreC;
+
+    var html = '<div class="result" id="result"><h2>Resultado do simulacro</h2>' +
+      '<div class="score"><span class="big">' + fmt(totalScore) + '</span><span class="of">/ 20 valores' + (paperDone < PAPER.length ? ' (parte em papel por autoavaliar)' : '') + '</span></div>' +
+      '<div class="breakdown">' +
+      '<div class="bk"><span>A · Verdadeiro/Falso</span><b>' + fmt(scoreA) + ' / 12</b><span>' + okA + ' certas, ' + badA + ' erradas</span></div>' +
+      '<div class="bk"><span>B · Álgebra relacional</span><b>' + fmt(scoreB) + ' / 2,25</b><span>' + okB + ' de 3 certas</span></div>' +
+      '<div class="bk"><span>C · DER</span><b>' + fmt(scoreC) + ' / 3,15</b><span>' + okC + ' de 7 certas</span></div>' +
+      '<div class="bk"><span>D · Papel (autoavaliado)</span><b>' + fmt(scoreD) + ' / 2,6</b><span>' + paperDone + ' de 3 alíneas avaliadas</span></div>' +
+      '</div>' +
+      '<p class="hint">Sem a parte em papel tens ' + fmt(noPaper) + ' de 17,4 possíveis (' + Math.round(noPaper / 17.4 * 100) + '%).</p>' +
+      '<div><b>Onde ganhaste e perdeste pontos, por aula</b></div><div class="topics">';
+    Object.keys(topics).sort().forEach(function (k) {
+      var t = topics[k], sum = t.ok + t.bad + t.blank;
+      html += '<div class="topic"><b>' + k + '</b><div class="bar"><i class="g" style="width:' + (t.ok / sum * 100) + '%"></i><i class="r" style="width:' + (t.bad / sum * 100) + '%"></i><i class="y" style="width:' + (t.blank / sum * 100) + '%"></i></div><small>' + t.ok + ' certas · ' + t.bad + ' erradas · ' + t.blank + ' brancas</small></div>';
+    });
+    html += '</div><p class="hint">Verde = certas, vermelho = erradas, amarelo = em branco. Desce na página para ver a correção de cada pergunta.</p></div>';
+    document.getElementById("resultSlot").innerHTML = html;
+    document.getElementById("timerChip").classList.remove("low");
+    stopTimer();
+    document.getElementById("submitBtn").disabled = true;
+    document.getElementById("submitBtn").style.opacity = "0.5";
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    var r = document.getElementById("result");
+    if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  var startAt = Date.now(), tm = null;
+  function tick() {
+    var left = 55 * 60 - Math.floor((Date.now() - startAt) / 1000);
+    var neg = left < 0;
+    var a = Math.abs(left);
+    var mm = String(Math.floor(a / 60)).padStart(2, "0"), ss = String(a % 60).padStart(2, "0");
+    document.getElementById("timer").textContent = (neg ? "+" : "") + mm + ":" + ss;
+    document.getElementById("timerChip").classList.toggle("low", left <= 300);
+  }
+  function stopTimer() { if (tm) clearInterval(tm); tm = null; }
+
+  function reset() {
+    state = { tf: {}, mcq: {}, card: {}, multi: [], paper: {}, submitted: false };
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    startApp();
+    window.scrollTo(0, 0);
+  }
+
+  function startApp() {
+    renderA(); renderB(); renderC(); renderD();
+    document.getElementById("resultSlot").innerHTML = "";
+    document.getElementById("submitBtn").disabled = false;
+    document.getElementById("submitBtn").style.opacity = "1";
+    restore(); updateProgress();
+    startAt = Date.now(); stopTimer(); tick(); tm = setInterval(tick, 1000);
+  }
+
+  load();
+  document.getElementById("app").addEventListener("change", onChange);
+  document.getElementById("app").addEventListener("click", onClick);
+  document.getElementById("submitBtn").addEventListener("click", function () {
+    if (answered() < total) {
+      var left = total - answered();
+      var b = document.getElementById("progTxt");
+      b.textContent = "Faltam " + left + " perguntas. Carrega outra vez para submeter na mesma.";
+      if (!this.getAttribute("data-warned")) { this.setAttribute("data-warned", "1"); return; }
+    }
+    submit();
+  });
+  document.getElementById("resetBtn").addEventListener("click", function () { document.getElementById("submitBtn").removeAttribute("data-warned"); reset(); });
+  startApp();
+})();
+</script>
+
+</body></html>
