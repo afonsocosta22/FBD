@@ -164,55 +164,90 @@ GROUP BY au_lname, au_fname HAVING COUNT(DISTINCT[type])>1
 ##### *a)*
 
 ```
-... Write here your answer ...
+SELECT p.Pname, e.Ssn, e.Fname, e.Minit, e.Lname
+FROM Company.Project AS p
+JOIN Company.Works_on AS w ON p.Pnumber = w.Pno
+JOIN Company.Employee AS e ON w.Essn = e.Ssn;
 ```
 
 ##### *b)* 
 
 ```
-... Write here your answer ...
+SELECT e.Fname, e.Minit, e.Lname
+FROM Company.Employee AS e
+JOIN Company.Employee AS s ON e.Super_ssn = s.Ssn
+WHERE s.Fname = 'Carlos' AND s.Minit = 'D' AND s.Lname = 'Gomes';
 ```
 
 ##### *c)* 
 
 ```
-... Write here your answer ...
+SELECT p.Pname, SUM(w.Hours) AS total_horas
+FROM Company.Project AS p
+JOIN Company.Works_on AS w ON p.Pnumber = w.Pno
+GROUP BY p.Pname;
 ```
 
 ##### *d)* 
 
 ```
-... Write here your answer ...
+SELECT e.Fname, e.Minit, e.Lname
+FROM Company.Employee AS e
+JOIN Company.Works_on AS w ON e.Ssn = w.Essn
+JOIN Company.Project AS p ON w.Pno = p.Pnumber
+WHERE e.Dno = 3 AND w.Hours > 20 AND p.Pname = 'Aveiro Digital';
 ```
 
 ##### *e)* 
 
 ```
-... Write here your answer ...
+SELECT e.Fname, e.Minit, e.Lname
+FROM Company.Employee AS e
+LEFT JOIN Company.Works_on AS w ON e.Ssn = w.Essn
+WHERE w.Essn IS NULL;
 ```
 
 ##### *f)* 
 
 ```
-... Write here your answer ...
+SELECT d.Dname, AVG(e.Salary) AS salario_medio
+FROM Company.Department AS d
+JOIN Company.Employee AS e ON d.Dnumber = e.Dno
+WHERE e.Sex = 'F'
+GROUP BY d.Dname;
 ```
 
 ##### *g)* 
 
 ```
-... Write here your answer ...
+SELECT e.Ssn, e.Fname, e.Minit, e.Lname
+FROM Company.Employee AS e
+JOIN Company.Dependent AS dp ON e.Ssn = dp.Essn
+GROUP BY e.Ssn, e.Fname, e.Minit, e.Lname
+HAVING COUNT(*) > 2;
 ```
 
 ##### *h)* 
 
 ```
-... Write here your answer ...
+SELECT e.Fname, e.Minit, e.Lname
+FROM Company.Department AS d
+JOIN Company.Employee AS e ON d.Mgr_ssn = e.Ssn
+LEFT JOIN Company.Dependent AS dp ON e.Ssn = dp.Essn
+WHERE dp.Essn IS NULL;
 ```
 
 ##### *i)* 
 
 ```
-... Write here your answer ...
+SELECT DISTINCT e.Fname, e.Minit, e.Lname, e.Address
+FROM Company.Employee AS e
+JOIN Company.Works_on AS w ON e.Ssn = w.Essn
+JOIN Company.Project AS p ON w.Pno = p.Pnumber
+WHERE p.Plocation = 'Aveiro'
+  AND e.Dno NOT IN (SELECT Dnumber
+                    FROM Company.Dept_locations
+                    WHERE Dlocation = 'Aveiro');
 ```
 
 ### 5.2
