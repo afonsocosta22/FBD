@@ -265,27 +265,41 @@ WHERE p.Plocation = 'Aveiro'
 ##### *a)*
 
 ```
-... Write here your answer ...
+SELECT f.nif, f.nome
+FROM GestStock.Fornecedor AS f
+LEFT JOIN GestStock.Encomenda AS e ON f.nif = e.fornecedor
+WHERE e.numero IS NULL;
 ```
 
 ##### *b)* 
 
 ```
-... Write here your answer ...
+SELECT p.codigo, p.nome, AVG(CAST(i.unidades AS DECIMAL(10,2))) AS media_unidades
+FROM GestStock.Item AS i
+JOIN GestStock.Produto AS p ON i.codProd = p.codigo
+GROUP BY p.codigo, p.nome;
 ```
 
 
 ##### *c)* 
 
 ```
-... Write here your answer ...
+SELECT AVG(CAST(t.n_produtos AS DECIMAL(10,2))) AS media_produtos
+FROM (SELECT numEnc, COUNT(codProd) AS n_produtos
+      FROM GestStock.Item
+      GROUP BY numEnc) AS t;
 ```
 
 
 ##### *d)* 
 
 ```
-... Write here your answer ...
+SELECT f.nif, f.nome AS fornecedor, p.codigo, p.nome AS produto, SUM(i.unidades) AS quantidade
+FROM GestStock.Fornecedor AS f
+JOIN GestStock.Encomenda AS e ON f.nif = e.fornecedor
+JOIN GestStock.Item AS i ON e.numero = i.numEnc
+JOIN GestStock.Produto AS p ON i.codProd = p.codigo
+GROUP BY f.nif, f.nome, p.codigo, p.nome;
 ```
 
 ### 5.3
