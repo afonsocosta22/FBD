@@ -56,7 +56,7 @@ WHERE pub_name LIKE '%Bo%'
 ### *g)* Nome das editoras que têm pelo menos uma publicação do tipo ‘Business’; 
 
 ```
-SELECT pub_name
+SELECT DISTINCT pub_name
 FROM publishers AS p JOIN titles AS t ON p.pub_id = t.pub_id
 WHERE type LIKE 'Business';
 ```
@@ -80,7 +80,7 @@ GROUP BY title, pub_name
 ### *j)* Nome dos títulos vendidos pela loja ‘Bookbeat’; 
 
 ```
-SELECT title, stor_name
+SELECT DISTINCT title, stor_name
 FROM titles AS t JOIN sales AS s ON t.title_id = s.title_id JOIN stores AS st ON s.stor_id = st.stor_id
 WHERE stor_name LIKE 'Bookbeat'
 ```
@@ -88,7 +88,7 @@ WHERE stor_name LIKE 'Bookbeat'
 ### *k)* Nome de autores que tenham publicações de tipos diferentes; 
 
 ```
-SELECT au_fname, au_lname, COUNT([type]) AS tipos
+SELECT au_fname, au_lname, COUNT(DISTINCT[type]) AS tipos
 FROM authors AS a JOIN titleauthor as ta ON a.au_id = ta.au_id JOIN titles AS t ON ta.title_id = t.title_id
 GROUP BY au_lname, au_fname HAVING COUNT(DISTINCT[type])>1
 ```
@@ -96,55 +96,117 @@ GROUP BY au_lname, au_fname HAVING COUNT(DISTINCT[type])>1
 ### *l)* Para os títulos, obter o preço médio e o número total de vendas agrupado por tipo (type) e editora (pub_id);
 
 ```
-... Write here your answer ...
+SELECT [type], pub_id, AVG(price) AS preco_medio, SUM(ytd_sales) AS quantidade
+FROM titles 
+GROUP BY [type], pub_id;
 ```
 
 ### *m)* Obter o(s) tipo(s) de título(s) para o(s) qual(is) o máximo de dinheiro “à cabeça” (advance) é uma vez e meia superior à média do grupo (tipo);
 
 ```
-... Write here your answer ...
+SELECT [type]
+FROM titles
+GROUP BY [type]
+HAVING MAX(advance) > 1.5 * AVG(advance);
 ```
 
 ### *n)* Obter, para cada título, nome dos autores e valor arrecadado por estes com a sua venda;
 
 ```
-... Write here your answer ...
+SELECT t.title, a.au_fname, a.au_lname,
+       (t.price * t.ytd_sales * t.royalty / 100.0)
+       * (ta.royaltyper / 100.0) AS valor_autor
+FROM titles AS t JOIN titleauthor AS ta ON t.title_id = ta.title_id JOIN authors AS a ON ta.au_id = a.au_id;
 ```
 
 ### *o)* Obter uma lista que incluía o número de vendas de um título (ytd_sales), o seu nome, a faturação total, o valor da faturação relativa aos autores e o valor da faturação relativa à editora;
 
 ```
-... Write here your answer ...
+SELECT title, ytd_sales,
+       price * ytd_sales AS faturacao_total,
+       price * ytd_sales * royalty / 100.0 AS faturacao_autores,
+       price * ytd_sales * (1 - royalty / 100.0) AS faturacao_editora
+FROM titles;
 ```
 
 ### *p)* Obter uma lista que incluía o número de vendas de um título (ytd_sales), o seu nome, o nome de cada autor, o valor da faturação de cada autor e o valor da faturação relativa à editora;
 
 ```
-... Write here your answer ...
+SELECT t.ytd_sales, t.title,
+       a.au_fname, a.au_lname,
+       t.price * t.ytd_sales * t.royalty / 100.0
+       * ta.royaltyper / 100.0 AS faturacao_autor,
+       t.price * t.ytd_sales
+       * (1 - t.royalty / 100.0) AS faturacao_editora
+FROM titles AS t
+JOIN titleauthor AS ta ON t.title_id = ta.title_id
+JOIN authors AS a ON ta.au_id = a.au_id;
 ```
 
 ### *q)* Lista de lojas que venderam pelo menos um exemplar de todos os livros;
 
 ```
-... Write here your answer ...
+SELECT st.stor_name
+FROM stores AS st
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM titles AS t
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM sales AS s
+        WHERE s.stor_id = st.stor_id
+          AND s.title_id = t.title_id
+          AND s.qty >= 1
+    )
+);
 ```
 
 ### *r)* Lista de lojas que venderam mais livros do que a média de todas as lojas;
 
 ```
-... Write here your answer ...
+SELECT st.stor_name, SUM(s.qty) AS total_vendido
+FROM stores AS st
+JOIN sales AS s ON st.stor_id = s.stor_id
+GROUP BY st.stor_id, st.stor_name
+HAVING SUM(s.qty) >
+(
+    SELECT AVG(CAST(total AS FLOAT))
+    FROM (
+        SELECT st2.stor_id, COALESCE(SUM(s2.qty), 0) AS total
+        FROM stores AS st2
+        LEFT JOIN sales AS s2 ON st2.stor_id = s2.stor_id
+        GROUP BY st2.stor_id
+    ) AS vendas_lojas
+);
 ```
 
 ### *s)* Nome dos títulos que nunca foram vendidos na loja “Bookbeat”;
 
 ```
-... Write here your answer ...
+SELECT t.title
+FROM titles AS t
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM sales AS s
+    JOIN stores AS st ON s.stor_id = st.stor_id
+    WHERE s.title_id = t.title_id
+      AND st.stor_name = 'Bookbeat'
+);
 ```
 
 ### *t)* Para cada editora, a lista de todas as lojas que nunca venderam títulos dessa editora; 
 
 ```
-... Write here your answer ...
+SELECT p.pub_name, st.stor_name
+FROM publishers AS p
+CROSS JOIN stores AS st
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM titles AS t
+    JOIN sales AS s ON t.title_id = s.title_id
+    WHERE t.pub_id = p.pub_id
+      AND s.stor_id = st.stor_id
+);
 ```
 
 ## Problema 6.2
@@ -317,37 +379,60 @@ GROUP BY f.nif, f.nome, p.codigo, p.nome;
 ##### *a)*
 
 ```
-... Write here your answer ...
+SELECT p.numUtente, p.nome
+FROM Prescricao.Paciente AS p
+LEFT JOIN Prescricao.Prescricao AS pr ON p.numUtente = pr.numUtente
+WHERE pr.numPresc IS NULL;
 ```
 
 ##### *b)* 
 
 ```
-... Write here your answer ...
+SELECT m.especialidade, COUNT(pr.numPresc) AS num_prescricoes
+FROM Prescricao.Medico AS m
+JOIN Prescricao.Prescricao AS pr ON m.numSNS = pr.numMedico
+GROUP BY m.especialidade;
 ```
 
 
 ##### *c)* 
 
 ```
-... Write here your answer ...
+SELECT farmacia, COUNT(numPresc) AS num_prescricoes
+FROM Prescricao.Prescricao
+WHERE farmacia IS NOT NULL
+GROUP BY farmacia;
 ```
 
 
 ##### *d)* 
 
 ```
-... Write here your answer ...
+SELECT f.nome
+FROM Prescricao.Farmaco AS f
+WHERE f.numRegFarm = 906
+  AND f.nome NOT IN (SELECT nomeFarmaco
+                     FROM Prescricao.Presc_farmaco
+                     WHERE numRegFarm = 906);
 ```
 
 ##### *e)* 
 
 ```
-... Write here your answer ...
+SELECT pr.farmacia, fc.nome AS farmaceutica, COUNT(*) AS num_farmacos
+FROM Prescricao.Prescricao AS pr
+JOIN Prescricao.Presc_farmaco AS pf ON pr.numPresc = pf.numPresc
+JOIN Prescricao.Farmaceutica AS fc ON pf.numRegFarm = fc.numReg
+WHERE pr.farmacia IS NOT NULL
+GROUP BY pr.farmacia, fc.nome;
 ```
 
 ##### *f)* 
 
 ```
-... Write here your answer ...
+SELECT p.numUtente, p.nome
+FROM Prescricao.Paciente AS p
+JOIN Prescricao.Prescricao AS pr ON p.numUtente = pr.numUtente
+GROUP BY p.numUtente, p.nome
+HAVING COUNT(DISTINCT pr.numMedico) > 1;
 ```
