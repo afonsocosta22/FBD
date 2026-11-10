@@ -1,13 +1,13 @@
 /* =====================================================================
-   FBD 2026/27 — Grupo p1g7
-   Sistema de Gestão Prisional — DDL (Microsoft SQL Server)
-   Todas as tabelas ficam no schema "Prisao" para não chocar com as
-   tabelas dos guiões das aulas práticas na BD p1g7.
+   FBD 2026/27 - Grupo p1g7
+   Diogo Arede nº132465
+   Afonso Costa nº132154
+   
+   Sistema de Gestão Prisional - DDL (Microsoft SQL Server)
+   Todas as tabelas ficam no schema "Prisao" para não as perder no meio das
+   tabelas das aulas.
    ===================================================================== */
 
--- ---------------------------------------------------------------------
--- 0. Schema + limpeza (permite correr o script várias vezes)
--- ---------------------------------------------------------------------
 IF SCHEMA_ID('Prisao') IS NULL
     EXEC('CREATE SCHEMA Prisao');
 GO
@@ -30,27 +30,23 @@ DROP TABLE IF EXISTS Prisao.Pessoa_Contacto;
 DROP TABLE IF EXISTS Prisao.Pessoa;
 GO
 
--- ---------------------------------------------------------------------
--- 1. Pessoa e especialização (Método 1: uma tabela por subclasse)
--- ---------------------------------------------------------------------
 CREATE TABLE Prisao.Pessoa (
     idPessoa        INT IDENTITY(1,1),
-    NIF             CHAR(9)        NULL,          -- estrangeiros podem não ter NIF
+    NIF             CHAR(9)        NOT NULL,
     nome            NVARCHAR(100)  NOT NULL,
     dataNascimento  DATE           NOT NULL,
-    rua             NVARCHAR(150)  NULL,          -- morada (atributo composto)
+    rua             NVARCHAR(150)  NULL,
     codPostal       CHAR(8)        NULL,
     localidade      NVARCHAR(60)   NULL,
-    -- idade é derivada de dataNascimento: não se guarda
+
     CONSTRAINT PK_Pessoa PRIMARY KEY (idPessoa),
+    CONSTRAINT UQ_Pessoa_NIF UNIQUE (NIF),
     CONSTRAINT CK_Pessoa_NIF       CHECK (NIF LIKE '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
     CONSTRAINT CK_Pessoa_CodPostal CHECK (codPostal LIKE '[0-9][0-9][0-9][0-9]-[0-9][0-9][0-9]'),
     CONSTRAINT CK_Pessoa_DataNasc  CHECK (dataNascimento <= CAST(GETDATE() AS DATE))
 );
--- Chave candidata: NIF único quando existe (um UNIQUE normal só aceitaria um NULL)
-CREATE UNIQUE INDEX UQ_Pessoa_NIF ON Prisao.Pessoa(NIF) WHERE NIF IS NOT NULL;
 
--- Atributo multivalorado "contacto"
+-- Atributo multivalor "contacto"
 CREATE TABLE Prisao.Pessoa_Contacto (
     idPessoa  INT          NOT NULL,
     contacto  VARCHAR(100) NOT NULL,
@@ -99,9 +95,7 @@ CREATE TABLE Prisao.Guarda (
         REFERENCES Prisao.Funcionario(idPessoa) ON DELETE CASCADE
 );
 
--- ---------------------------------------------------------------------
--- 2. Bloco, Cela (entidade fraca) e Ocupação (histórico)
--- ---------------------------------------------------------------------
+
 CREATE TABLE Prisao.Bloco (
     idBloco         INT IDENTITY(1,1),
     nome            NVARCHAR(30) NOT NULL,
@@ -113,7 +107,7 @@ CREATE TABLE Prisao.Bloco (
 
 CREATE TABLE Prisao.Cela (
     idBloco     INT          NOT NULL,
-    numero      SMALLINT     NOT NULL,              -- chave parcial
+    numero      SMALLINT     NOT NULL,
     capacidade  TINYINT      NOT NULL,
     tipo        VARCHAR(20)  NOT NULL,
     CONSTRAINT PK_Cela PRIMARY KEY (idBloco, numero),
@@ -129,20 +123,16 @@ CREATE TABLE Prisao.Ocupacao (
     numCela     SMALLINT  NOT NULL,
     idPreso     INT       NOT NULL,
     dataInicio  DATE      NOT NULL,
-    dataFim     DATE      NULL,                     -- NULL = ocupação atual
+    dataFim     DATE      NULL,
     CONSTRAINT PK_Ocupacao PRIMARY KEY (idPreso, dataInicio),
     CONSTRAINT FK_Ocupacao_Cela FOREIGN KEY (idBloco, numCela)
         REFERENCES Prisao.Cela(idBloco, numero),
     CONSTRAINT FK_Ocupacao_Preso FOREIGN KEY (idPreso)
         REFERENCES Prisao.Preso(idPessoa),
-    CONSTRAINT CK_Ocupacao_Datas CHECK (dataFim IS NULL OR dataFim >= dataInicio)
+    CONSTRAINT CK_Ocupacao_Datas CHECK (dataFim IS NULL OR dataFim >= dataInicio),
+    CONSTRAINT UQ_Ocupacao_Ativa UNIQUE (idPreso, dataFim)
 );
--- Regra: cada preso tem no máximo UMA ocupação ativa
-CREATE UNIQUE INDEX UQ_Ocupacao_Ativa ON Prisao.Ocupacao(idPreso) WHERE dataFim IS NULL;
 
--- ---------------------------------------------------------------------
--- 3. Crime, Condenação e relação N:M
--- ---------------------------------------------------------------------
 CREATE TABLE Prisao.Crime (
     codCrime    VARCHAR(10)    NOT NULL,
     designacao  NVARCHAR(100)  NOT NULL,
@@ -156,7 +146,7 @@ CREATE TABLE Prisao.Condenacao (
     tribunal      NVARCHAR(100)  NOT NULL,
     dataSentenca  DATE           NOT NULL,
     penaMeses     SMALLINT       NOT NULL,
-    idPreso       INT            NOT NULL,          -- participação total em "tem"
+    idPreso       INT            NOT NULL,      
     CONSTRAINT PK_Condenacao PRIMARY KEY (idCondenacao),
     CONSTRAINT FK_Condenacao_Preso FOREIGN KEY (idPreso)
         REFERENCES Prisao.Preso(idPessoa),
@@ -173,9 +163,7 @@ CREATE TABLE Prisao.Condenacao_Crime (
         REFERENCES Prisao.Crime(codCrime)
 );
 
--- ---------------------------------------------------------------------
--- 4. Autorizações e Visitas
--- ---------------------------------------------------------------------
+
 CREATE TABLE Prisao.Autorizacao (
     idPreso          INT          NOT NULL,
     idVisitante      INT          NOT NULL,
@@ -193,9 +181,9 @@ CREATE TABLE Prisao.Visita (
     idVisita     INT IDENTITY(1,1),
     dataHora     DATETIME2(0)  NOT NULL,
     duracaoMin   SMALLINT      NOT NULL,
-    idPreso      INT           NOT NULL,            -- "recebe" (total)
-    idVisitante  INT           NOT NULL,            -- "faz" (total)
-    idGuarda     INT           NOT NULL,            -- "supervisiona" (total)
+    idPreso      INT           NOT NULL,
+    idVisitante  INT           NOT NULL,         
+    idGuarda     INT           NOT NULL,          
     CONSTRAINT PK_Visita PRIMARY KEY (idVisita),
     CONSTRAINT FK_Visita_Preso FOREIGN KEY (idPreso)
         REFERENCES Prisao.Preso(idPessoa),
@@ -203,21 +191,17 @@ CREATE TABLE Prisao.Visita (
         REFERENCES Prisao.Visitante(idPessoa),
     CONSTRAINT FK_Visita_Guarda FOREIGN KEY (idGuarda)
         REFERENCES Prisao.Guarda(idPessoa),
-    -- Regra: só visita quem está autorizado a visitar aquele preso
     CONSTRAINT FK_Visita_Autorizacao FOREIGN KEY (idPreso, idVisitante)
         REFERENCES Prisao.Autorizacao(idPreso, idVisitante),
     CONSTRAINT CK_Visita_Duracao CHECK (duracaoMin BETWEEN 1 AND 240),
     CONSTRAINT CK_Visita_Guarda  CHECK (idGuarda <> idVisitante)
 );
 
--- ---------------------------------------------------------------------
--- 5. Turnos e destacamento (relação ternária Guarda–Bloco–Turno)
--- ---------------------------------------------------------------------
 CREATE TABLE Prisao.Turno (
     idTurno     INT IDENTITY(1,1),
     data        DATE     NOT NULL,
     horaInicio  TIME(0)  NOT NULL,
-    horaFim     TIME(0)  NOT NULL,                  -- se horaFim < horaInicio, o turno acaba no dia seguinte
+    horaFim     TIME(0)  NOT NULL,
     CONSTRAINT PK_Turno PRIMARY KEY (idTurno),
     CONSTRAINT UQ_Turno UNIQUE (data, horaInicio),
     CONSTRAINT CK_Turno_Horas CHECK (horaFim <> horaInicio)
@@ -227,7 +211,7 @@ CREATE TABLE Prisao.Destacamento (
     idTurno   INT NOT NULL,
     idGuarda  INT NOT NULL,
     idBloco   INT NOT NULL,
-    -- PK sem idBloco: num turno, um guarda está num só bloco (cardinalidade 1 do lado do Bloco)
+
     CONSTRAINT PK_Destacamento PRIMARY KEY (idGuarda, idTurno),
     CONSTRAINT FK_Destacamento_Turno FOREIGN KEY (idTurno)
         REFERENCES Prisao.Turno(idTurno),
