@@ -8,10 +8,27 @@
    tabelas das aulas.
    ===================================================================== */
 
+SET XACT_ABORT ON;
+SET NOCOUNT ON;
+
+-- Selecionar a BD do grupo no SSMS. Este ficheiro não cria a base de dados.
+-- Só mudar para 1 quando se pretende apagar e recriar TODAS as tabelas Prisao.
+DECLARE @RecriarTabelas BIT = 0;
+IF DB_NAME() IN (N'master', N'model', N'msdb', N'tempdb')
+    THROW 51200, N'Selecione a base de dados do projeto antes de executar o DDL.', 1;
+IF @RecriarTabelas = 0 AND EXISTS (
+    SELECT 1 FROM sys.tables WHERE schema_id = SCHEMA_ID(N'Prisao')
+)
+    THROW 51201, N'Já existem tabelas Prisao. O DDL não foi executado. Consulte o README.', 1;
+
+BEGIN TRY
+BEGIN TRANSACTION;
 IF SCHEMA_ID('Prisao') IS NULL
     EXEC('CREATE SCHEMA Prisao');
-GO
 
+-- O DROP corre num lote próprio: o SQL Server recomenda separar DROP e
+-- CREATE da mesma tabela em lotes diferentes. Continua na mesma transação.
+EXEC(N'
 DROP TABLE IF EXISTS Prisao.Destacamento;
 DROP TABLE IF EXISTS Prisao.Turno;
 DROP TABLE IF EXISTS Prisao.Visita;
@@ -28,7 +45,7 @@ DROP TABLE IF EXISTS Prisao.Visitante;
 DROP TABLE IF EXISTS Prisao.Preso;
 DROP TABLE IF EXISTS Prisao.Pessoa_Contacto;
 DROP TABLE IF EXISTS Prisao.Pessoa;
-GO
+');
 
 CREATE TABLE Prisao.Pessoa (
     idPessoa        INT IDENTITY(1,1),
@@ -220,4 +237,21 @@ CREATE TABLE Prisao.Destacamento (
     CONSTRAINT FK_Destacamento_Bloco FOREIGN KEY (idBloco)
         REFERENCES Prisao.Bloco(idBloco)
 );
-GO
+
+-- Índices para o histórico por cela e as pesquisas mais frequentes.
+-- As PKs e UNIQUE já criam os respetivos índices automaticamente.
+CREATE INDEX IX_Ocupacao_Cela_Datas
+    ON Prisao.Ocupacao (idBloco, numCela, dataInicio) INCLUDE (dataFim, idPreso);
+CREATE INDEX IX_Visita_Preso_Data
+    ON Prisao.Visita (idPreso, dataHora) INCLUDE (idVisitante, idGuarda, duracaoMin);
+CREATE INDEX IX_Condenacao_Preso
+    ON Prisao.Condenacao (idPreso) INCLUDE (penaMeses, dataSentenca);
+CREATE INDEX IX_Destacamento_Turno
+    ON Prisao.Destacamento (idTurno, idGuarda) INCLUDE (idBloco);
+
+COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;

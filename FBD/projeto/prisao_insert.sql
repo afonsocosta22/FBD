@@ -1,6 +1,20 @@
+/* Dados fictícios de demonstração. Selecionar a BD de destino no SSMS.
+   Executar UMA vez, imediatamente após criar tabelas novas e instalar triggers.
+   Não muda a base de dados selecionada (também pode ser usada p1g7_Teste).
+   Todos os INSERTs são confirmados em conjunto ou anulados em conjunto. */
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+IF DB_NAME() IN (N'master', N'model', N'msdb', N'tempdb')
+    THROW 51200, N'Selecione a base de dados do projeto.', 1;
+IF EXISTS (
+    SELECT 1 FROM sys.identity_columns AS ic
+    JOIN sys.tables AS t ON t.object_id = ic.object_id
+    WHERE t.schema_id = SCHEMA_ID(N'Prisao') AND ic.last_value IS NOT NULL
+)
+    THROW 51202, N'Os dados de exemplo exigem tabelas novas, com identidades ainda não utilizadas.', 1;
 
-USE p1g7;
-GO
+BEGIN TRY
+BEGIN TRANSACTION;
 
 -- 1. PESSOA
 INSERT INTO Prisao.Pessoa
@@ -159,4 +173,9 @@ VALUES
 (2, 7, 2),
 (3, 7, 2),
 (3, 8, 1);
-GO
+COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
