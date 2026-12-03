@@ -2,33 +2,19 @@
    FBD 2026/27 - Grupo p1g7
    Diogo Arede nº132465
    Afonso Costa nº132154
-   
+
    Sistema de Gestão Prisional - DDL (Microsoft SQL Server)
    Todas as tabelas ficam no schema "Prisao" para não as perder no meio das
    tabelas das aulas.
+
+   ATENÇÃO: correr isto apaga e volta a criar as tabelas (perdem-se os dados).
    ===================================================================== */
 
-SET XACT_ABORT ON;
-SET NOCOUNT ON;
-
--- Selecionar a BD do grupo no SSMS. Este ficheiro não cria a base de dados.
--- Só mudar para 1 quando se pretende apagar e recriar TODAS as tabelas Prisao.
-DECLARE @RecriarTabelas BIT = 0;
-IF DB_NAME() IN (N'master', N'model', N'msdb', N'tempdb')
-    THROW 51200, N'Selecione a base de dados do projeto antes de executar o DDL.', 1;
-IF @RecriarTabelas = 0 AND EXISTS (
-    SELECT 1 FROM sys.tables WHERE schema_id = SCHEMA_ID(N'Prisao')
-)
-    THROW 51201, N'Já existem tabelas Prisao. O DDL não foi executado. Consulte o README.', 1;
-
-BEGIN TRY
-BEGIN TRANSACTION;
 IF SCHEMA_ID('Prisao') IS NULL
     EXEC('CREATE SCHEMA Prisao');
+GO
 
--- O DROP corre num lote próprio: o SQL Server recomenda separar DROP e
--- CREATE da mesma tabela em lotes diferentes. Continua na mesma transação.
-EXEC(N'
+-- Apagar pela ordem inversa das FKs (primeiro quem referencia, depois quem é referenciado)
 DROP TABLE IF EXISTS Prisao.Destacamento;
 DROP TABLE IF EXISTS Prisao.Turno;
 DROP TABLE IF EXISTS Prisao.Visita;
@@ -45,7 +31,7 @@ DROP TABLE IF EXISTS Prisao.Visitante;
 DROP TABLE IF EXISTS Prisao.Preso;
 DROP TABLE IF EXISTS Prisao.Pessoa_Contacto;
 DROP TABLE IF EXISTS Prisao.Pessoa;
-');
+GO
 
 CREATE TABLE Prisao.Pessoa (
     idPessoa        INT IDENTITY(1,1),
@@ -163,7 +149,7 @@ CREATE TABLE Prisao.Condenacao (
     tribunal      NVARCHAR(100)  NOT NULL,
     dataSentenca  DATE           NOT NULL,
     penaMeses     SMALLINT       NOT NULL,
-    idPreso       INT            NOT NULL,      
+    idPreso       INT            NOT NULL,
     CONSTRAINT PK_Condenacao PRIMARY KEY (idCondenacao),
     CONSTRAINT FK_Condenacao_Preso FOREIGN KEY (idPreso)
         REFERENCES Prisao.Preso(idPessoa),
@@ -199,8 +185,8 @@ CREATE TABLE Prisao.Visita (
     dataHora     DATETIME2(0)  NOT NULL,
     duracaoMin   SMALLINT      NOT NULL,
     idPreso      INT           NOT NULL,
-    idVisitante  INT           NOT NULL,         
-    idGuarda     INT           NOT NULL,          
+    idVisitante  INT           NOT NULL,
+    idGuarda     INT           NOT NULL,
     CONSTRAINT PK_Visita PRIMARY KEY (idVisita),
     CONSTRAINT FK_Visita_Preso FOREIGN KEY (idPreso)
         REFERENCES Prisao.Preso(idPessoa),
@@ -221,7 +207,7 @@ CREATE TABLE Prisao.Turno (
     horaFim     TIME(0)  NOT NULL,
     CONSTRAINT PK_Turno PRIMARY KEY (idTurno),
     CONSTRAINT UQ_Turno UNIQUE (data, horaInicio),
-    CONSTRAINT CK_Turno_Horas CHECK (horaFim <> horaInicio)
+    CONSTRAINT CK_Turno_Horas CHECK (horaFim > horaInicio)  -- turno da noite = 00:00-08:00 do dia seguinte
 );
 
 CREATE TABLE Prisao.Destacamento (
@@ -237,21 +223,3 @@ CREATE TABLE Prisao.Destacamento (
     CONSTRAINT FK_Destacamento_Bloco FOREIGN KEY (idBloco)
         REFERENCES Prisao.Bloco(idBloco)
 );
-
--- Índices para o histórico por cela e as pesquisas mais frequentes.
--- As PKs e UNIQUE já criam os respetivos índices automaticamente.
-CREATE INDEX IX_Ocupacao_Cela_Datas
-    ON Prisao.Ocupacao (idBloco, numCela, dataInicio) INCLUDE (dataFim, idPreso);
-CREATE INDEX IX_Visita_Preso_Data
-    ON Prisao.Visita (idPreso, dataHora) INCLUDE (idVisitante, idGuarda, duracaoMin);
-CREATE INDEX IX_Condenacao_Preso
-    ON Prisao.Condenacao (idPreso) INCLUDE (penaMeses, dataSentenca);
-CREATE INDEX IX_Destacamento_Turno
-    ON Prisao.Destacamento (idTurno, idGuarda) INCLUDE (idBloco);
-
-COMMIT TRANSACTION;
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    THROW;
-END CATCH;

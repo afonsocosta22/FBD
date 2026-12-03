@@ -1,5 +1,5 @@
-/* Consultas de demonstração: só leitura. Executar depois das views.
-   Cada GO separa uma consulta. Trocar os parâmetros locais para pesquisar. */
+/* Consultas de demonstração (só leitura). Correr depois das views e das UDFs.
+   Cada GO separa uma consulta; mudar os valores do DECLARE para pesquisar outra coisa. */
 
 -- Q01: Todos os presos, com os dados pessoais e o estado.
 SELECT idPreso, numRecluso, nome, NIF, estado, nivelPerigosidade
@@ -15,7 +15,7 @@ LEFT JOIN Prisao.vw_OcupacoesAtuais AS o ON o.idPreso = p.idPreso
 WHERE p.numRecluso = @numRecluso;
 GO
 
--- Q03: Histórico de ocupações (dataFim inclui o último dia na cela).
+-- Q03: Histórico de celas de um preso (dataFim NULL = cela atual).
 DECLARE @numRecluso VARCHAR(10) = 'R001';
 SELECT p.numRecluso, pe.nome, b.nome AS bloco, o.numCela, o.dataInicio, o.dataFim
 FROM Prisao.Ocupacao AS o
@@ -51,32 +51,33 @@ WHERE p.numRecluso = @numRecluso
 ORDER BY pe.nome;
 GO
 
--- Q07: Visitas num intervalo [inicio, fim), incluindo todas as horas do dia 9.
-DECLARE @inicio DATETIME2(0) = '2026-11-08T00:00:00';
-DECLARE @fim DATETIME2(0) = '2026-11-10T00:00:00';
+-- Q07: Visitas entre duas datas (dias 8 e 9 de novembro).
 SELECT dataHora, duracaoMin, numRecluso, nomePreso, nomeVisitante, nomeGuarda
 FROM Prisao.vw_Visitas
-WHERE dataHora >= @inicio AND dataHora < @fim
-ORDER BY dataHora, idVisita;
+WHERE dataHora >= '2026-11-08' AND dataHora < '2026-11-10'
+ORDER BY dataHora;
 GO
 
--- Q08: Guardas em serviço num instante, incluindo turnos noturnos.
-DECLARE @instante DATETIME2(0) = '2026-11-08T10:30:00';
-SELECT nomeGuarda, patente, nomeBloco, inicio, fim
-FROM Prisao.vw_GuardasDestacados
-WHERE @instante >= inicio AND @instante < fim
-ORDER BY nomeBloco, nomeGuarda;
+-- Q08: O "motim": que guardas estavam de serviço num dia/hora (todos os blocos).
+SELECT * FROM Prisao.fn_GuardasEmServico('2026-11-08', '10:30', NULL);
+
+-- O mesmo sem a UDF, para se perceber o que ela faz:
+SELECT pe.nome AS nomeGuarda, b.nome AS bloco, t.data, t.horaInicio, t.horaFim
+FROM Prisao.Destacamento AS d
+JOIN Prisao.Turno AS t ON t.idTurno = d.idTurno
+JOIN Prisao.Pessoa AS pe ON pe.idPessoa = d.idGuarda
+JOIN Prisao.Bloco AS b ON b.idBloco = d.idBloco
+WHERE t.data = '2026-11-08' AND '10:30' >= t.horaInicio AND '10:30' < t.horaFim;
 GO
 
--- Q09: Lotação por bloco. Agregar primeiro por cela evita duplicar capacidades.
-SELECT b.idBloco, b.nome, COUNT(l.numCela) AS totalCelas,
-       COALESCE(SUM(CONVERT(INT, l.capacidade)), 0) AS capacidadeTotal,
-       COALESCE(SUM(l.ocupantes), 0) AS totalPresos,
-       COALESCE(SUM(l.lugaresLivres), 0) AS lugaresLivres
-FROM Prisao.Bloco AS b
-LEFT JOIN Prisao.vw_LotacaoCelas AS l ON l.idBloco = b.idBloco
-GROUP BY b.idBloco, b.nome
-ORDER BY b.nome;
+-- Q09: Lotação por bloco (soma as linhas da view de lotação por cela).
+SELECT nomeBloco, COUNT(*) AS totalCelas,
+       SUM(capacidade) AS capacidadeTotal,
+       SUM(ocupantes) AS totalPresos,
+       SUM(lugaresLivres) AS lugaresLivres
+FROM Prisao.vw_LotacaoCelas
+GROUP BY nomeBloco
+ORDER BY nomeBloco;
 GO
 
 -- Q10: Presos que nunca receberam visitas (NOT EXISTS).
@@ -103,74 +104,26 @@ GROUP BY cr.codCrime, cr.designacao
 ORDER BY numeroCondenacoes DESC, cr.codCrime;
 GO
 
--- Q13: Resumo das penas registadas, sem duplicação por crime.
--- A soma é estatística; não representa um cálculo jurídico de libertação.
+-- Q13: Total de meses de pena por preso (LEFT JOIN para os preventivos aparecerem com 0).
 SELECT p.numRecluso, p.nome, COUNT(c.idCondenacao) AS numeroCondenacoes,
-       COALESCE(SUM(CONVERT(INT, c.penaMeses)), 0) AS somaPenasRegistadasMeses
+       COALESCE(SUM(c.penaMeses), 0) AS somaPenasRegistadasMeses
 FROM Prisao.vw_Presos AS p
 LEFT JOIN Prisao.Condenacao AS c ON c.idPreso = p.idPreso
 GROUP BY p.idPreso, p.numRecluso, p.nome
 ORDER BY p.numRecluso;
 GO
 
--- Q14: Diagnóstico de participações obrigatórias.
--- As procedures criam estas relações na mesma transação.
--- Inserções manuais incompletas no SSMS podem ser detetadas aqui.
-SELECT p.idPessoa AS idPreso, p.numRecluso
-FROM Prisao.Preso AS p
-WHERE NOT EXISTS (
-    SELECT 1 FROM Prisao.Ocupacao AS o WHERE o.idPreso = p.idPessoa AND o.dataFim IS NULL
-);
-SELECT c.idCondenacao, c.numProcesso
-FROM Prisao.Condenacao AS c
-WHERE NOT EXISTS (
-    SELECT 1 FROM Prisao.Condenacao_Crime AS cc WHERE cc.idCondenacao = c.idCondenacao
-);
-SELECT pe.idPessoa, pe.nome
-FROM Prisao.Pessoa AS pe
-WHERE NOT EXISTS (SELECT 1 FROM Prisao.Preso AS p WHERE p.idPessoa = pe.idPessoa)
-  AND NOT EXISTS (SELECT 1 FROM Prisao.Visitante AS v WHERE v.idPessoa = pe.idPessoa)
-  AND NOT EXISTS (SELECT 1 FROM Prisao.Funcionario AS f WHERE f.idPessoa = pe.idPessoa);
-GO
-
--- Q15: Auditoria de dados existentes antes de instalar os triggers.
--- Cada resultado deve estar vazio. CREATE TRIGGER não verifica dados antigos.
-SELECT pe.idPessoa, pe.nome
+-- Q14: Papel de cada pessoa (especialização disjunta: cada uma tem só um).
+SELECT pe.idPessoa, pe.nome,
+       CASE WHEN p.idPessoa IS NOT NULL THEN 'Preso'
+            WHEN v.idPessoa IS NOT NULL THEN 'Visitante'
+            WHEN g.idPessoa IS NOT NULL THEN 'Guarda'
+            WHEN f.idPessoa IS NOT NULL THEN 'Funcionário'
+       END AS papel
 FROM Prisao.Pessoa AS pe
 LEFT JOIN Prisao.Preso AS p ON p.idPessoa = pe.idPessoa
 LEFT JOIN Prisao.Visitante AS v ON v.idPessoa = pe.idPessoa
 LEFT JOIN Prisao.Funcionario AS f ON f.idPessoa = pe.idPessoa
-WHERE CASE WHEN p.idPessoa IS NULL THEN 0 ELSE 1 END
-    + CASE WHEN v.idPessoa IS NULL THEN 0 ELSE 1 END
-    + CASE WHEN f.idPessoa IS NULL THEN 0 ELSE 1 END > 1;
-
-SELECT a.idPreso, a.dataInicio AS inicio1, b.dataInicio AS inicio2
-FROM Prisao.Ocupacao AS a
-JOIN Prisao.Ocupacao AS b ON b.idPreso = a.idPreso AND a.dataInicio < b.dataInicio
-WHERE b.dataInicio <= COALESCE(a.dataFim, CONVERT(DATE, '99991231', 112));
-
-SELECT DISTINCT c.idBloco, c.numero, inicio.dataInicio, c.capacidade, lotacao.total
-FROM Prisao.Cela AS c
-JOIN Prisao.Ocupacao AS inicio ON inicio.idBloco = c.idBloco AND inicio.numCela = c.numero
-CROSS APPLY (
-    SELECT COUNT_BIG(*) AS total FROM Prisao.Ocupacao AS o
-    WHERE o.idBloco = c.idBloco AND o.numCela = c.numero
-      AND o.dataInicio <= inicio.dataInicio
-      AND (o.dataFim IS NULL OR o.dataFim >= inicio.dataInicio)
-) AS lotacao
-WHERE lotacao.total > c.capacidade;
-
-SELECT v.idVisita, v.dataHora, a.dataAutorizacao
-FROM Prisao.Visita AS v
-JOIN Prisao.Autorizacao AS a ON a.idPreso = v.idPreso AND a.idVisitante = v.idVisitante
-WHERE v.dataHora < CAST(a.dataAutorizacao AS DATETIME2(0));
-
-SELECT a.idGuarda, a.idTurno AS turno1, b.idTurno AS turno2
-FROM Prisao.vw_GuardasDestacados AS a
-JOIN Prisao.vw_GuardasDestacados AS b ON b.idGuarda = a.idGuarda AND a.idTurno < b.idTurno
-WHERE a.inicio < b.fim AND b.inicio < a.fim;
-
-SELECT idPreso, dataInicio, dataFim
-FROM Prisao.Ocupacao
-WHERE dataInicio > CAST(GETDATE() AS DATE) OR dataFim > CAST(GETDATE() AS DATE);
+LEFT JOIN Prisao.Guarda AS g ON g.idPessoa = pe.idPessoa
+ORDER BY pe.idPessoa;
 GO

@@ -1,19 +1,11 @@
-/* Operações que a futura interface poderá executar com EXEC e parâmetros.
-   Requer DDL + views + triggers. Nunca concatenar texto do utilizador em SQL.
-   As operações compostas usam uma transação: ou ficam completas ou são anuladas.
-   Em caso de erro, os CATCH anulam também uma eventual transação do chamador.
-*/
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-GO
+/* Stored Procedures: as operações que a interface vai chamar com EXEC.
+   Correr depois do DDL e das views.
 
--- Parâmetro em forma de tabela: permite fornecer vários crimes sem texto SQL.
-IF TYPE_ID(N'Prisao.ListaCrimes') IS NULL
-    EXEC(N'CREATE TYPE Prisao.ListaCrimes AS TABLE (
-        codCrime VARCHAR(10) NOT NULL PRIMARY KEY
-    );');
-GO
+   As SPs que mexem em várias tabelas usam uma transação com TRY...CATCH:
+   se alguma coisa falhar, faz-se ROLLBACK e não fica nada a meio
+   (ex.: uma Pessoa criada sem o Preso correspondente). */
 
+-- Regista um preso novo: Pessoa + Preso + primeira Ocupacao (+ contacto, se houver)
 CREATE OR ALTER PROCEDURE Prisao.RegistarPreso
     @NIF CHAR(9),
     @nome NVARCHAR(100),
@@ -32,36 +24,37 @@ CREATE OR ALTER PROCEDURE Prisao.RegistarPreso
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    SET @idPreso = NULL;
     BEGIN TRY
-        BEGIN TRANSACTION;
-        IF NULLIF(LTRIM(RTRIM(@nome)), N'') IS NULL
-            THROW 51100, N'O nome é obrigatório.', 1;
-        IF @dataEntrada IS NULL OR @dataEntrada < @dataNascimento
-            THROW 51101, N'A data de entrada tem de ser igual ou posterior ao nascimento.', 1;
+        BEGIN TRAN;
 
         INSERT INTO Prisao.Pessoa (NIF, nome, dataNascimento, rua, codPostal, localidade)
         VALUES (@NIF, @nome, @dataNascimento, @rua, @codPostal, @localidade);
-        SET @idPreso = CONVERT(INT, SCOPE_IDENTITY());
+
+        SET @idPreso = SCOPE_IDENTITY();   -- id gerado pelo IDENTITY da Pessoa
 
         INSERT INTO Prisao.Preso (idPessoa, numRecluso, estado, nivelPerigosidade)
         VALUES (@idPreso, @numRecluso, @estado, @nivelPerigosidade);
+
         INSERT INTO Prisao.Ocupacao (idBloco, numCela, idPreso, dataInicio, dataFim)
         VALUES (@idBloco, @numCela, @idPreso, @dataEntrada, NULL);
 
-        IF NULLIF(LTRIM(RTRIM(@contacto)), '') IS NOT NULL
-            INSERT INTO Prisao.Pessoa_Contacto (idPessoa, contacto) VALUES (@idPreso, @contacto);
-        COMMIT TRANSACTION;
+        IF @contacto IS NOT NULL
+            INSERT INTO Prisao.Pessoa_Contacto (idPessoa, contacto)
+            VALUES (@idPreso, @contacto);
+
+        COMMIT TRAN;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        IF @@TRANCOUNT > 0 ROLLBACK TRAN;
         SET @idPreso = NULL;
-        THROW;
-    END CATCH;
+        DECLARE @msg NVARCHAR(2048) = ERROR_MESSAGE();
+        RAISERROR (@msg, 16, 1);
+    END CATCH
 END;
 GO
 
+-- Muda um preso de cela: fecha a ocupação atual (dataFim = dia anterior)
+-- e abre uma nova na cela de destino. O trigger de capacidade valida a cela nova.
 CREATE OR ALTER PROCEDURE Prisao.TransferirPreso
     @idPreso INT,
     @idBlocoDestino INT,
@@ -70,43 +63,38 @@ CREATE OR ALTER PROCEDURE Prisao.TransferirPreso
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    BEGIN TRY
-        BEGIN TRANSACTION;
-        DECLARE @inicio DATE, @blocoAtual INT, @celaAtual SMALLINT;
-        SELECT @inicio = dataInicio, @blocoAtual = idBloco, @celaAtual = numCela
-        FROM Prisao.Ocupacao WITH (UPDLOCK, HOLDLOCK)
-        WHERE idPreso = @idPreso AND dataFim IS NULL;
 
-        IF @inicio IS NULL
-            THROW 51110, N'O preso não existe ou não tem uma ocupação atual.', 1;
-        IF @dataTransferencia IS NULL OR @dataTransferencia <= @inicio
-           OR @dataTransferencia > CAST(GETDATE() AS DATE)
-            THROW 51111, N'A transferência tem de ser posterior à entrada atual e não pode ser futura.', 1;
-        IF @blocoAtual = @idBlocoDestino AND @celaAtual = @numCelaDestino
-            THROW 51112, N'O preso já ocupa a cela de destino.', 1;
+    IF NOT EXISTS (SELECT 1 FROM Prisao.Ocupacao WHERE idPreso = @idPreso AND dataFim IS NULL)
+    BEGIN
+        RAISERROR ('Este preso não tem nenhuma cela atual.', 16, 1);
+        RETURN;
+    END
+
+    BEGIN TRY
+        BEGIN TRAN;
 
         UPDATE Prisao.Ocupacao
         SET dataFim = DATEADD(DAY, -1, @dataTransferencia)
-        WHERE idPreso = @idPreso AND dataInicio = @inicio;
+        WHERE idPreso = @idPreso AND dataFim IS NULL;
 
-        -- FK e triggers verificam a existência da cela, a lotação e o histórico.
         INSERT INTO Prisao.Ocupacao (idBloco, numCela, idPreso, dataInicio, dataFim)
         VALUES (@idBlocoDestino, @numCelaDestino, @idPreso, @dataTransferencia, NULL);
-        COMMIT TRANSACTION;
+
+        COMMIT TRAN;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-        THROW;
-    END CATCH;
+        IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+        DECLARE @msg NVARCHAR(2048) = ERROR_MESSAGE();
+        RAISERROR (@msg, 16, 1);
+    END CATCH
 END;
 GO
 
+-- Regista um visitante novo: Pessoa + Visitante (+ contacto)
 CREATE OR ALTER PROCEDURE Prisao.RegistarVisitante
     @NIF CHAR(9),
     @nome NVARCHAR(100),
     @dataNascimento DATE,
-    @dataRegisto DATE = NULL,
     @rua NVARCHAR(150) = NULL,
     @codPostal CHAR(8) = NULL,
     @localidade NVARCHAR(60) = NULL,
@@ -115,107 +103,109 @@ CREATE OR ALTER PROCEDURE Prisao.RegistarVisitante
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    SET @idVisitante = NULL;
     BEGIN TRY
-        BEGIN TRANSACTION;
-        IF NULLIF(LTRIM(RTRIM(@nome)), N'') IS NULL
-            THROW 51100, N'O nome é obrigatório.', 1;
-        SET @dataRegisto = COALESCE(@dataRegisto, CAST(GETDATE() AS DATE));
-        IF @dataRegisto < @dataNascimento OR @dataRegisto > CAST(GETDATE() AS DATE)
-            THROW 51120, N'A data de registo tem de estar entre o nascimento e hoje.', 1;
+        BEGIN TRAN;
 
         INSERT INTO Prisao.Pessoa (NIF, nome, dataNascimento, rua, codPostal, localidade)
         VALUES (@NIF, @nome, @dataNascimento, @rua, @codPostal, @localidade);
-        SET @idVisitante = CONVERT(INT, SCOPE_IDENTITY());
-        INSERT INTO Prisao.Visitante (idPessoa, dataRegisto) VALUES (@idVisitante, @dataRegisto);
-        IF NULLIF(LTRIM(RTRIM(@contacto)), '') IS NOT NULL
-            INSERT INTO Prisao.Pessoa_Contacto (idPessoa, contacto) VALUES (@idVisitante, @contacto);
-        COMMIT TRANSACTION;
+
+        SET @idVisitante = SCOPE_IDENTITY();
+
+        INSERT INTO Prisao.Visitante (idPessoa) VALUES (@idVisitante);  -- dataRegisto = hoje (DEFAULT)
+
+        IF @contacto IS NOT NULL
+            INSERT INTO Prisao.Pessoa_Contacto (idPessoa, contacto)
+            VALUES (@idVisitante, @contacto);
+
+        COMMIT TRAN;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        IF @@TRANCOUNT > 0 ROLLBACK TRAN;
         SET @idVisitante = NULL;
-        THROW;
-    END CATCH;
+        DECLARE @msg NVARCHAR(2048) = ERROR_MESSAGE();
+        RAISERROR (@msg, 16, 1);
+    END CATCH
 END;
 GO
 
+-- Autoriza um visitante a visitar um preso
 CREATE OR ALTER PROCEDURE Prisao.AutorizarVisitante
     @idPreso INT,
     @idVisitante INT,
-    @grauParentesco VARCHAR(30),
-    @dataAutorizacao DATE = NULL
+    @grauParentesco VARCHAR(30)
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    IF NULLIF(LTRIM(RTRIM(@grauParentesco)), '') IS NULL
-        THROW 51130, N'Indique o parentesco ou a relação com o preso.', 1;
-    INSERT INTO Prisao.Autorizacao (idPreso, idVisitante, grauParentesco, dataAutorizacao)
-    VALUES (@idPreso, @idVisitante, @grauParentesco,
-            COALESCE(@dataAutorizacao, CAST(GETDATE() AS DATE)));
+    INSERT INTO Prisao.Autorizacao (idPreso, idVisitante, grauParentesco)
+    VALUES (@idPreso, @idVisitante, @grauParentesco);   -- dataAutorizacao = hoje (DEFAULT)
 END;
 GO
 
+-- Regista uma visita (a FK para Autorizacao garante que o visitante está autorizado)
 CREATE OR ALTER PROCEDURE Prisao.RegistarVisita
     @idPreso INT,
     @idVisitante INT,
     @idGuarda INT,
     @dataHora DATETIME2(0),
-    @duracaoMin SMALLINT,
-    @idVisita INT = NULL OUTPUT
+    @duracaoMin SMALLINT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    SET @idVisita = NULL;
-    -- As FKs, CHECKs e triggers também protegem INSERTs feitos fora da procedure.
     INSERT INTO Prisao.Visita (dataHora, duracaoMin, idPreso, idVisitante, idGuarda)
     VALUES (@dataHora, @duracaoMin, @idPreso, @idVisitante, @idGuarda);
-    SET @idVisita = CONVERT(INT, SCOPE_IDENTITY());
 END;
 GO
 
+-- Regista uma condenação com o primeiro crime e passa o preso a 'condenado'.
+-- Se a condenação tiver mais crimes, usar a seguir Prisao.AdicionarCrime.
 CREATE OR ALTER PROCEDURE Prisao.RegistarCondenacao
     @idPreso INT,
     @numProcesso VARCHAR(30),
     @tribunal NVARCHAR(100),
     @dataSentenca DATE,
     @penaMeses SMALLINT,
-    @crimes Prisao.ListaCrimes READONLY,
+    @codCrime VARCHAR(10),
     @idCondenacao INT = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    SET @idCondenacao = NULL;
     BEGIN TRY
-        BEGIN TRANSACTION;
-        IF NOT EXISTS (SELECT 1 FROM @crimes)
-            THROW 51140, N'A condenação precisa de pelo menos um crime.', 1;
-        IF NULLIF(LTRIM(RTRIM(@numProcesso)), '') IS NULL
-           OR NULLIF(LTRIM(RTRIM(@tribunal)), N'') IS NULL
-            THROW 51141, N'O número de processo e o tribunal são obrigatórios.', 1;
-        IF @dataSentenca > CAST(GETDATE() AS DATE)
-            THROW 51142, N'A sentença não pode ter uma data futura.', 1;
+        BEGIN TRAN;
 
         INSERT INTO Prisao.Condenacao (numProcesso, tribunal, dataSentenca, penaMeses, idPreso)
         VALUES (@numProcesso, @tribunal, @dataSentenca, @penaMeses, @idPreso);
-        SET @idCondenacao = CONVERT(INT, SCOPE_IDENTITY());
+
+        SET @idCondenacao = SCOPE_IDENTITY();
+
         INSERT INTO Prisao.Condenacao_Crime (idCondenacao, codCrime)
-        SELECT @idCondenacao, codCrime FROM @crimes;
+        VALUES (@idCondenacao, @codCrime);
+
         UPDATE Prisao.Preso SET estado = 'condenado' WHERE idPessoa = @idPreso;
-        COMMIT TRANSACTION;
+
+        COMMIT TRAN;
     END TRY
     BEGIN CATCH
-        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        IF @@TRANCOUNT > 0 ROLLBACK TRAN;
         SET @idCondenacao = NULL;
-        THROW;
-    END CATCH;
+        DECLARE @msg NVARCHAR(2048) = ERROR_MESSAGE();
+        RAISERROR (@msg, 16, 1);
+    END CATCH
 END;
 GO
 
+-- Acrescenta mais um crime a uma condenação que já existe
+CREATE OR ALTER PROCEDURE Prisao.AdicionarCrime
+    @idCondenacao INT,
+    @codCrime VARCHAR(10)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO Prisao.Condenacao_Crime (idCondenacao, codCrime)
+    VALUES (@idCondenacao, @codCrime);
+END;
+GO
+
+-- Destaca um guarda para um bloco num turno
 CREATE OR ALTER PROCEDURE Prisao.DestacarGuarda
     @idGuarda INT,
     @idBloco INT,
@@ -223,45 +213,26 @@ CREATE OR ALTER PROCEDURE Prisao.DestacarGuarda
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
     INSERT INTO Prisao.Destacamento (idTurno, idGuarda, idBloco)
     VALUES (@idTurno, @idGuarda, @idBloco);
 END;
 GO
 
-CREATE OR ALTER PROCEDURE Prisao.AtualizarDadosPessoa
+-- Atualiza os dados pessoais (serve para preso, visitante ou funcionário)
+CREATE OR ALTER PROCEDURE Prisao.AtualizarPessoa
     @idPessoa INT,
-    @NIF CHAR(9),
     @nome NVARCHAR(100),
-    @dataNascimento DATE,
-    @rua NVARCHAR(150) = NULL,
-    @codPostal CHAR(8) = NULL,
-    @localidade NVARCHAR(60) = NULL
+    @rua NVARCHAR(150),
+    @codPostal CHAR(8),
+    @localidade NVARCHAR(60)
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    IF NULLIF(LTRIM(RTRIM(@nome)), N'') IS NULL
-        THROW 51100, N'O nome é obrigatório.', 1;
-    -- Atualização completa: NULL nos campos opcionais apaga o valor anterior.
     UPDATE Prisao.Pessoa
-    SET NIF = @NIF, nome = @nome, dataNascimento = @dataNascimento,
-        rua = @rua, codPostal = @codPostal, localidade = @localidade
+    SET nome = @nome, rua = @rua, codPostal = @codPostal, localidade = @localidade
     WHERE idPessoa = @idPessoa;
-    IF @@ROWCOUNT = 0 THROW 51150, N'A pessoa indicada não existe.', 1;
-END;
-GO
 
-CREATE OR ALTER PROCEDURE Prisao.ConsultarPreso
-    @numRecluso VARCHAR(10)
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SELECT p.idPreso, p.numRecluso, p.nome, p.NIF, p.dataNascimento,
-           p.rua, p.codPostal, p.localidade, p.estado, p.nivelPerigosidade,
-           o.idBloco, o.nomeBloco, o.numCela, o.dataInicio
-    FROM Prisao.vw_Presos AS p
-    LEFT JOIN Prisao.vw_OcupacoesAtuais AS o ON o.idPreso = p.idPreso
-    WHERE p.numRecluso = @numRecluso;
+    IF @@ROWCOUNT = 0
+        RAISERROR ('Não existe nenhuma pessoa com esse id.', 16, 1);
 END;
 GO
