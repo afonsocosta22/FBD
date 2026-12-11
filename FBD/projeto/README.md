@@ -38,6 +38,13 @@ Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, por isso podem ser corridos 
 
 **Se a `p1g7` já tem as tabelas e os dados**, não voltes a correr o DDL. Para atualizar as procedures (por exemplo, para ter a `CriarTurno`), basta correr outra vez `prisao_procedures.sql`: só substitui as procedures, não mexe nos dados.
 
+## Correr a aplicação (para o professor)
+
+1. Abrir `app/GestaoPrisional.exe` (precisa do .NET Framework 4.8, que já vem com o Windows 10/11).
+2. Os dados de ligação à `p1g7` (servidor, utilizador e palavra-passe) estão em `app/Ligacao.local.config`. Esse ficheiro vai no zip da entrega, mas não está no GitHub, porque tem a palavra-passe.
+3. O servidor `192.168.182.10` só é acessível a partir da rede da UA ou da VPN da UA.
+4. A aplicação liga à `p1g7` ao abrir e mostra a lista de presos. Se a ligação falhar, aparece a razão e o botão **Tentar ligar**.
+
 ## Stored procedures
 
 | Procedure | O que faz |
