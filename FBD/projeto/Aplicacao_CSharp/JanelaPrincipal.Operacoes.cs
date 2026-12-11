@@ -31,11 +31,35 @@ namespace GestaoPrisional
             return linha.Row;
         }
 
-        private void Guardar(FormularioDados formulario, string procedure,
-                                        Func<SqlParameter[]> parametros)
+        private void Guardar(FormularioDados formulario, string procedure, Func<SqlParameter[]> parametros,
+                             string operacaoHistorico = null)
         {
-            formulario.AoConfirmar(() => bd.Executar("Prisao." + procedure, parametros()));
+            formulario.AoConfirmar(() =>
+            {
+                var valores = parametros();
+                bd.Executar("Prisao." + procedure, valores);
+                RegistarNoHistorico(operacaoHistorico ?? procedure, valores);
+            });
             if (formulario.ShowDialog(this) != DialogResult.OK) return;
+            AtualizarAposGuardar();
+        }
+
+        private void RegistarNoHistorico(string operacao, SqlParameter[] valores)
+        {
+            try
+            {
+                HistoricoLocal.Registar(operacao, valores);
+            }
+            catch (Exception erro) when (erro is System.IO.IOException || erro is UnauthorizedAccessException ||
+                                         erro is System.Security.SecurityException)
+            {
+                MessageBox.Show(this, "A alteração ficou guardada na p1g7. Falhou a escrita no histórico local."
+                    + Environment.NewLine + erro.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void AtualizarAposGuardar()
+        {
             try
             {
                 Atualizar();
@@ -123,12 +147,55 @@ namespace GestaoPrisional
             }
         }
 
+        private void RemoverPreso()
+        {
+            DataRow preso = LinhaSelecionada(presos);
+            string aviso = "Apagar definitivamente " + preso["Nome"] + " (" + preso["N.º recluso"] +
+                ") da p1g7? Serão apagados a ficha pessoal, os contactos, as ocupações de cela, " +
+                "as visitas, as autorizações e as condenações deste preso.";
+            if (MessageBox.Show(this, aviso, "Remover preso", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+
+            var valores = new[] {
+                Parametro("@idPreso", SqlDbType.Int, preso["ID"]),
+                Parametro("@numRecluso", SqlDbType.VarChar, preso["N.º recluso"], 10)
+            };
+            bd.Executar("Prisao.RemoverPreso", valores);
+            RegistarNoHistorico("RemoverPreso", valores);
+            AtualizarAposGuardar();
+        }
+
+        private void RegistarFuncionario(bool guarda)
+        {
+            using (var form = new FormularioDados(guarda ? "Registar guarda" : "Registar funcionário"))
+            {
+                var pessoa = new CamposPessoa(form);
+                var numero = form.Numero("N.º de funcionário", 1, int.MaxValue, 1);
+                var admissao = form.Data("Data de admissão", DateTime.Today);
+                var campo = guarda ? form.Texto("Patente", 30) : form.Texto("Cargo", 50, "Consultor");
+                Guardar(form, "RegistarFuncionario", () =>
+                {
+                    string cargo = guarda ? "Guarda" : Obrigatorio(campo, "Cargo");
+                    if (!guarda && cargo.Equals("Guarda", StringComparison.OrdinalIgnoreCase))
+                        throw new ArgumentException("Para indicar a patente, usa o botão Registar guarda.");
+                    return pessoa.Parametros().Concat(new[] {
+                        Parametro("@numFuncionario", SqlDbType.Int, (int)numero.Value),
+                        Parametro("@dataAdmissao", SqlDbType.Date, admissao.Value.Date),
+                        Parametro("@cargo", SqlDbType.NVarChar, cargo, 50),
+                        Parametro("@patente", SqlDbType.NVarChar, guarda ? Obrigatorio(campo, "Patente") : null, 30)
+                    }).ToArray();
+                }, guarda ? "RegistarGuarda" : "RegistarFuncionario");
+            }
+        }
+
         private void RegistarVisitante()
         {
             using (var form = new FormularioDados("Registar visitante"))
             {
                 var pessoa = new CamposPessoa(form);
-                Guardar(form, "RegistarVisitante", pessoa.Parametros);
+                Guardar(form, "RegistarVisitante", () => pessoa.Parametros().Concat(new[] {
+                    new SqlParameter("@idVisitante", SqlDbType.Int) { Direction = ParameterDirection.Output }
+                }).ToArray());
             }
         }
 

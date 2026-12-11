@@ -26,6 +26,7 @@ namespace GestaoPrisional
         private readonly DataGridView visitas = Grelha();
         private readonly DataGridView condenacoes = Grelha();
         private readonly DataGridView guardas = Grelha();
+        private readonly DataGridView historicoLocal = Grelha();
         private BaseDados bd;
         private bool ocupado;
         private bool filtrarTurnos;
@@ -66,10 +67,11 @@ ORDER BY p.numRecluso;";
                 Rotulo("N.º de recluso"), pesquisa, Botao("Pesquisar", Atualizar),
                 Botao("Mostrar todos", () => { pesquisa.Clear(); Atualizar(); }),
                 Botao("Registar preso", RegistarPreso), Botao("Transferir", TransferirPreso),
-                Botao("Ver histórico", Historico));
+                Botao("Ver histórico", Historico), Botao("Remover preso", RemoverPreso));
             AdicionarSeparador("Celas", celas, apenasVagas, Botao("Atualizar", Atualizar));
             AdicionarSeparador("Pessoas", pessoas, Botao("Atualizar", Atualizar),
-                Botao("Registar visitante", RegistarVisitante), Botao("Editar dados", AtualizarPessoa));
+                Botao("Registar visitante", RegistarVisitante), Botao("Registar guarda", () => RegistarFuncionario(true)),
+                Botao("Registar funcionário", () => RegistarFuncionario(false)), Botao("Editar dados", AtualizarPessoa));
             AdicionarSeparador("Visitas", visitas, Botao("Atualizar", Atualizar),
                 Botao("Autorizar visitante", AutorizarVisitante), Botao("Registar visita", RegistarVisita));
             AdicionarSeparador("Condenações", condenacoes, Botao("Atualizar", Atualizar),
@@ -78,6 +80,8 @@ ORDER BY p.numRecluso;";
                 Botao("Em serviço", () => { filtrarTurnos = true; Atualizar(); }),
                 Botao("Todos os turnos", () => { filtrarTurnos = false; Atualizar(); }),
                 Botao("Destacar guarda", DestacarGuarda));
+            AdicionarSeparador("Histórico local", historicoLocal, Botao("Atualizar", Atualizar),
+                Rotulo("Operações desta aplicação neste PC"));
 
             ligar.Click += (s, e) => ExecutarNaJanela(LigarAoAbrir);
             Shown += (s, e) => ExecutarNaJanela(LigarAoAbrir);
@@ -141,7 +145,8 @@ ORDER BY p.numRecluso;";
                 acao();
             }
             catch (Exception erro) when (erro is SqlException || erro is ArgumentException ||
-                                         erro is InvalidOperationException)
+                                         erro is InvalidOperationException || erro is System.IO.IOException ||
+                                         erro is UnauthorizedAccessException || erro is System.Security.SecurityException)
             {
                 estado.Text = bd == null ? "A ligação à p1g7 falhou." : "A operação falhou.";
                 UseWaitCursor = false;
@@ -220,6 +225,7 @@ ORDER BY p.numRecluso;";
                              WHEN v.idPessoa IS NOT NULL THEN N'Visitante'
                              WHEN g.idPessoa IS NOT NULL THEN N'Guarda'
                              WHEN f.idPessoa IS NOT NULL THEN N'Funcionário' ELSE N'Sem papel' END AS Papel,
+                        f.numFuncionario AS [N.º funcionário], f.cargo AS Cargo, g.patente AS Patente,
                         pe.rua AS Rua, pe.codPostal AS [Código postal], pe.localidade AS Localidade
                         FROM Prisao.Pessoa AS pe
                         LEFT JOIN Prisao.Preso AS p ON p.idPessoa = pe.idPessoa
@@ -250,6 +256,11 @@ ORDER BY p.numRecluso;";
                     else
                         Preencher(guardas, colunasGuardas +
                             "FROM Prisao.vw_GuardasDestacados ORDER BY data DESC, horaInicio, nomeBloco, nomeGuarda;");
+                    break;
+                case 6:
+                    var dados = HistoricoLocal.Ler();
+                    Apresentar(historicoLocal, dados);
+                    AtualizarEstado(dados.Rows.Count);
                     break;
             }
         }

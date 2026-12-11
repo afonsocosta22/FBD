@@ -236,3 +236,85 @@ BEGIN
         RAISERROR ('Não existe nenhuma pessoa com esse id.', 16, 1);
 END;
 GO
+
+CREATE OR ALTER PROCEDURE Prisao.RemoverPreso
+    @idPreso INT,
+    @numRecluso VARCHAR(10)
+AS
+BEGIN
+    SET XACT_ABORT ON;  -- Um erro de chave estrangeira reverte a transação.
+    BEGIN TRAN;
+
+    -- Remover primeiro os registos que dependem do preso.
+    DELETE FROM Prisao.Visita WHERE idPreso = @idPreso;
+    DELETE FROM Prisao.Autorizacao WHERE idPreso = @idPreso;
+    DELETE FROM Prisao.Condenacao WHERE idPreso = @idPreso;
+    DELETE FROM Prisao.Ocupacao WHERE idPreso = @idPreso;
+
+    DELETE FROM Prisao.Preso
+    WHERE idPessoa = @idPreso AND numRecluso = @numRecluso;
+
+    -- Se nenhuma ficha corresponde à seleção, desfazer também os DELETE anteriores.
+    IF @@ROWCOUNT = 0
+    BEGIN
+        ROLLBACK TRAN;
+        RAISERROR (N'O preso selecionado já não existe ou o número mudou.', 16, 1);
+        RETURN;
+    END;
+
+    DELETE FROM Prisao.Pessoa WHERE idPessoa = @idPreso;
+    COMMIT TRAN;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE Prisao.RegistarFuncionario
+    @NIF CHAR(9),
+    @nome NVARCHAR(100),
+    @dataNascimento DATE,
+    @numFuncionario INT,
+    @dataAdmissao DATE,
+    @cargo NVARCHAR(50),
+    @patente NVARCHAR(30) = NULL,
+    @rua NVARCHAR(150) = NULL,
+    @codPostal CHAR(8) = NULL,
+    @localidade NVARCHAR(60) = NULL,
+    @contacto VARCHAR(100) = NULL
+AS
+BEGIN
+    -- O formulário envia o cargo e a patente sem espaços à volta.
+    IF @cargo IS NULL OR @cargo = '' OR @numFuncionario IS NULL OR @numFuncionario < 1
+    BEGIN
+        RAISERROR (N'Indica o cargo e um número de funcionário positivo.', 16, 1);
+        RETURN;
+    END;
+
+    IF @patente = '' SET @patente = NULL;
+    IF (UPPER(@cargo) = 'GUARDA' AND @patente IS NULL)
+        OR (UPPER(@cargo) <> 'GUARDA' AND @patente IS NOT NULL)
+    BEGIN
+        RAISERROR (N'Apenas os guardas têm patente e têm de a indicar.', 16, 1);
+        RETURN;
+    END;
+
+    SET XACT_ABORT ON;
+    BEGIN TRAN;
+
+    INSERT INTO Prisao.Pessoa (NIF, nome, dataNascimento, rua, codPostal, localidade)
+    VALUES (@NIF, @nome, @dataNascimento, @rua, @codPostal, @localidade);
+
+    -- O NIF é único, por isso esta consulta identifica a pessoa que acabámos de criar.
+    DECLARE @idPessoa INT;
+    SELECT @idPessoa = idPessoa FROM Prisao.Pessoa WHERE NIF = @NIF;
+
+    INSERT INTO Prisao.Funcionario (idPessoa, numFuncionario, dataAdmissao, cargo)
+    VALUES (@idPessoa, @numFuncionario, @dataAdmissao, @cargo);
+
+    IF @patente IS NOT NULL
+        INSERT INTO Prisao.Guarda (idPessoa, patente) VALUES (@idPessoa, @patente);
+
+    IF @contacto IS NOT NULL
+        INSERT INTO Prisao.Pessoa_Contacto (idPessoa, contacto) VALUES (@idPessoa, @contacto);
+
+    COMMIT TRAN;
+END;
+GO
