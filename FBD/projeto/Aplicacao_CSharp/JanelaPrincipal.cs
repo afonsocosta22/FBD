@@ -1,0 +1,257 @@
+using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Windows.Forms;
+using static GestaoPrisional.BaseDados;
+
+namespace GestaoPrisional
+{
+    internal sealed partial class JanelaPrincipal : Form
+    {
+        private readonly TabControl separadores = new TabControl { Dock = DockStyle.Fill, Enabled = false };
+        private readonly Button ligar = new Button { Text = "Tentar ligar", AutoSize = true };
+        private readonly Label estadoLigacao = new Label { Text = "Sem ligação à p1g7", AutoSize = true };
+        private readonly ToolStripStatusLabel estado = new ToolStripStatusLabel("A iniciar a ligação à p1g7…");
+        private readonly TextBox pesquisa = new TextBox { Width = 110, MaxLength = 10 };
+        private readonly CheckBox apenasVagas = new CheckBox { Text = "Só com vagas", AutoSize = true };
+        private readonly DateTimePicker diaGuarda = new DateTimePicker { Format = DateTimePickerFormat.Short, Width = 105 };
+        private readonly DateTimePicker horaGuarda = new DateTimePicker
+        {
+            Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 65
+        };
+        private readonly DataGridView presos = Grelha();
+        private readonly DataGridView celas = Grelha();
+        private readonly DataGridView pessoas = Grelha();
+        private readonly DataGridView visitas = Grelha();
+        private readonly DataGridView condenacoes = Grelha();
+        private readonly DataGridView guardas = Grelha();
+        private BaseDados bd;
+        private bool ocupado;
+        private bool filtrarTurnos;
+
+        private const string ListarPresos = @"
+SELECT p.idPreso AS ID, p.numRecluso AS [N.º recluso], p.nome AS Nome,
+       p.estado AS Estado, p.nivelPerigosidade AS Perigosidade, o.nomeBloco AS Bloco,
+       o.numCela AS Cela, o.dataInicio AS [Entrada na cela]
+FROM Prisao.vw_Presos AS p
+LEFT JOIN Prisao.vw_OcupacoesAtuais AS o ON o.idPreso = p.idPreso
+WHERE @numero IS NULL OR p.numRecluso = @numero
+ORDER BY p.numRecluso;";
+
+        public JanelaPrincipal()
+        {
+            Text = "Gestão Prisional · FBD";
+            Font = SystemFonts.MessageBoxFont;
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(1100, 675);
+            MinimumSize = new Size(900, 480);
+
+            var estrutura = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            estrutura.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            estrutura.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            estrutura.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var cabecalho = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(10) };
+            estadoLigacao.Margin = new Padding(10, 7, 0, 0);
+            cabecalho.Controls.Add(ligar);
+            cabecalho.Controls.Add(estadoLigacao);
+            var barraEstado = new StatusStrip { Dock = DockStyle.Fill, SizingGrip = false };
+            barraEstado.Items.Add(estado);
+            estrutura.Controls.Add(cabecalho, 0, 0);
+            estrutura.Controls.Add(separadores, 0, 1);
+            estrutura.Controls.Add(barraEstado, 0, 2);
+            Controls.Add(estrutura);
+
+            AdicionarSeparador("Presos", presos,
+                Rotulo("N.º de recluso"), pesquisa, Botao("Pesquisar", Atualizar),
+                Botao("Mostrar todos", () => { pesquisa.Clear(); Atualizar(); }),
+                Botao("Registar preso", RegistarPreso), Botao("Transferir", TransferirPreso),
+                Botao("Ver histórico", Historico));
+            AdicionarSeparador("Celas", celas, apenasVagas, Botao("Atualizar", Atualizar));
+            AdicionarSeparador("Pessoas", pessoas, Botao("Atualizar", Atualizar),
+                Botao("Registar visitante", RegistarVisitante), Botao("Editar dados", AtualizarPessoa));
+            AdicionarSeparador("Visitas", visitas, Botao("Atualizar", Atualizar),
+                Botao("Autorizar visitante", AutorizarVisitante), Botao("Registar visita", RegistarVisita));
+            AdicionarSeparador("Condenações", condenacoes, Botao("Atualizar", Atualizar),
+                Botao("Registar condenação", RegistarCondenacao), Botao("Adicionar crime", AdicionarCrime));
+            AdicionarSeparador("Guardas", guardas, Rotulo("Data e hora"), diaGuarda, horaGuarda,
+                Botao("Em serviço", () => { filtrarTurnos = true; Atualizar(); }),
+                Botao("Todos os turnos", () => { filtrarTurnos = false; Atualizar(); }),
+                Botao("Destacar guarda", DestacarGuarda));
+
+            ligar.Click += (s, e) => ExecutarNaJanela(LigarAoAbrir);
+            Shown += (s, e) => ExecutarNaJanela(LigarAoAbrir);
+            separadores.SelectedIndexChanged += (s, e) => ExecutarNaJanela(Atualizar);
+            apenasVagas.CheckedChanged += (s, e) => ExecutarNaJanela(Atualizar);
+            pesquisa.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                ExecutarNaJanela(Atualizar);
+            };
+        }
+
+        private static DataGridView Grelha()
+        {
+            return new DataGridView
+            {
+                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false, MultiSelect = false, RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.AliceBlue },
+                BackgroundColor = SystemColors.Window
+            };
+        }
+
+        private static Label Rotulo(string texto)
+        {
+            return new Label { Text = texto, AutoSize = true, Margin = new Padding(4, 8, 3, 0) };
+        }
+
+        private Button Botao(string texto, Action acao)
+        {
+            var botao = new Button { Text = texto, AutoSize = true };
+            botao.Click += (s, e) => ExecutarNaJanela(acao);
+            return botao;
+        }
+
+        private void AdicionarSeparador(string titulo, DataGridView grelha, params Control[] comandos)
+        {
+            var pagina = new TabPage(titulo) { Padding = new Padding(8) };
+            var painel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+            painel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            painel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var barra = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(0, 0, 0, 6) };
+            barra.Controls.AddRange(comandos);
+            painel.Controls.Add(barra, 0, 0);
+            painel.Controls.Add(grelha, 0, 1);
+            pagina.Controls.Add(painel);
+            separadores.TabPages.Add(pagina);
+        }
+
+        private void ExecutarNaJanela(Action acao)
+        {
+            if (ocupado) return;
+            ocupado = true;
+            ligar.Enabled = separadores.Enabled = false;
+            UseWaitCursor = true;
+            try
+            {
+                acao();
+            }
+            catch (Exception erro) when (erro is SqlException || erro is ArgumentException ||
+                                         erro is InvalidOperationException)
+            {
+                estado.Text = bd == null ? "A ligação à p1g7 falhou." : "A operação falhou.";
+                UseWaitCursor = false;
+                MessageBox.Show(this, erro.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+                ocupado = false;
+                ligar.Enabled = true;
+                separadores.Enabled = bd != null;
+            }
+        }
+
+        private void LigarAoAbrir()
+        {
+            estado.Text = "A ligar à p1g7…";
+            Refresh();
+
+            var novaLigacao = new BaseDados();
+            DataTable dados = novaLigacao.Consultar(ListarPresos,
+                Parametro("@numero", SqlDbType.VarChar, null, 10));
+            Apresentar(presos, dados);
+            bd = novaLigacao;
+            estadoLigacao.Text = "Ligado à p1g7";
+            ligar.Visible = false;
+            AtualizarEstado(dados.Rows.Count);
+        }
+
+        private void Preencher(DataGridView grelha, string sql, params SqlParameter[] parametros)
+        {
+            estado.Text = "A consultar a base de dados…";
+            DataTable dados = bd.Consultar(sql, parametros);
+            Apresentar(grelha, dados);
+            AtualizarEstado(dados.Rows.Count);
+        }
+
+        private void AtualizarEstado(int total)
+        {
+            estado.Text = total == 1 ? "1 resultado" : total + " resultados";
+        }
+
+        private static void Apresentar(DataGridView grelha, DataTable dados)
+        {
+            grelha.DataSource = dados;
+            foreach (DataGridViewColumn coluna in grelha.Columns)
+            {
+                if (dados.Columns[coluna.DataPropertyName].DataType == typeof(DateTime))
+                    coluna.DefaultCellStyle.Format = coluna.Name == "Data e hora" ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy";
+                if (dados.Columns[coluna.DataPropertyName].DataType == typeof(TimeSpan))
+                    coluna.DefaultCellStyle.Format = @"hh\:mm";
+                if (coluna.Name == "ID")
+                    coluna.Visible = false;
+            }
+        }
+
+        private void Atualizar()
+        {
+            if (bd == null) return;
+            switch (separadores.SelectedIndex)
+            {
+                case 0:
+                    Preencher(presos, ListarPresos,
+                        Parametro("@numero", SqlDbType.VarChar, FormularioDados.VazioComoNulo(pesquisa), 10));
+                    break;
+                case 1:
+                    const string colunasCelas = @"SELECT nomeBloco AS Bloco, numCela AS Cela, tipo AS Tipo,
+                        nivelSeguranca AS Segurança, capacidade AS Capacidade, ocupantes AS Ocupantes,
+                        lugaresLivres AS Vagas ";
+                    string origem = apenasVagas.Checked ? "Prisao.vw_CelasDisponiveis" : "Prisao.vw_LotacaoCelas";
+                    Preencher(celas, colunasCelas + "FROM " + origem + " ORDER BY nomeBloco, numCela;");
+                    break;
+                case 2:
+                    Preencher(pessoas, @"SELECT pe.idPessoa AS ID, pe.nome AS Nome, pe.NIF,
+                        CASE WHEN p.idPessoa IS NOT NULL THEN N'Preso'
+                             WHEN v.idPessoa IS NOT NULL THEN N'Visitante'
+                             WHEN g.idPessoa IS NOT NULL THEN N'Guarda'
+                             WHEN f.idPessoa IS NOT NULL THEN N'Funcionário' ELSE N'Sem papel' END AS Papel,
+                        pe.rua AS Rua, pe.codPostal AS [Código postal], pe.localidade AS Localidade
+                        FROM Prisao.Pessoa AS pe
+                        LEFT JOIN Prisao.Preso AS p ON p.idPessoa = pe.idPessoa
+                        LEFT JOIN Prisao.Visitante AS v ON v.idPessoa = pe.idPessoa
+                        LEFT JOIN Prisao.Funcionario AS f ON f.idPessoa = pe.idPessoa
+                        LEFT JOIN Prisao.Guarda AS g ON g.idPessoa = pe.idPessoa ORDER BY pe.nome;");
+                    break;
+                case 3:
+                    Preencher(visitas, @"SELECT dataHora AS [Data e hora], duracaoMin AS [Minutos],
+                        numRecluso AS [N.º recluso], nomePreso AS Preso, nomeVisitante AS Visitante,
+                        grauParentesco AS Relação, nomeGuarda AS Guarda
+                        FROM Prisao.vw_Visitas ORDER BY dataHora DESC, idVisita DESC;");
+                    break;
+                case 4:
+                    Preencher(condenacoes, @"SELECT idCondenacao AS ID, numProcesso AS Processo,
+                        nomePreso AS Preso, tribunal AS Tribunal, dataSentenca AS Sentença,
+                        penaMeses AS [Pena (meses)], crime AS Crime
+                        FROM Prisao.vw_Condenacoes ORDER BY dataSentenca DESC, idCondenacao, codCrime;");
+                    break;
+                case 5:
+                    const string colunasGuardas = @"SELECT nomeGuarda AS Guarda, patente AS Patente,
+                        nomeBloco AS Bloco, data AS Data, horaInicio AS Início, horaFim AS Fim ";
+                    if (filtrarTurnos)
+                        Preencher(guardas, colunasGuardas +
+                            "FROM Prisao.fn_GuardasEmServico(@data, @hora, NULL) ORDER BY nomeBloco, nomeGuarda;",
+                            Parametro("@data", SqlDbType.Date, diaGuarda.Value.Date),
+                            Parametro("@hora", SqlDbType.Time, new TimeSpan(horaGuarda.Value.Hour, horaGuarda.Value.Minute, 0)));
+                    else
+                        Preencher(guardas, colunasGuardas +
+                            "FROM Prisao.vw_GuardasDestacados ORDER BY data DESC, horaInicio, nomeBloco, nomeGuarda;");
+                    break;
+            }
+        }
+    }
+}
