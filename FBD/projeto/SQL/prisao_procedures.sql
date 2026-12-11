@@ -205,6 +205,20 @@ BEGIN
 END;
 GO
 
+-- Cria um turno novo. O turno é uma entidade: depois usa-se DestacarGuarda para pôr guardas nele.
+-- (O CHECK da tabela obriga a horaFim > horaInicio; o UNIQUE impede dois turnos iguais.)
+CREATE OR ALTER PROCEDURE Prisao.CriarTurno
+    @data DATE,
+    @horaInicio TIME(0),
+    @horaFim TIME(0)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO Prisao.Turno (data, horaInicio, horaFim)
+    VALUES (@data, @horaInicio, @horaFim);
+END;
+GO
+
 -- Destaca um guarda para um bloco num turno
 CREATE OR ALTER PROCEDURE Prisao.DestacarGuarda
     @idGuarda INT,
@@ -237,6 +251,8 @@ BEGIN
 END;
 GO
 
+-- Apaga um preso e todo o seu histórico (visitas, autorizações, condenações e celas).
+-- Os contactos e os crimes de cada condenação saem por ON DELETE CASCADE.
 CREATE OR ALTER PROCEDURE Prisao.RemoverPreso
     @idPreso INT,
     @numRecluso VARCHAR(10)
@@ -267,6 +283,7 @@ BEGIN
 END;
 GO
 
+-- Regista um funcionário (ex.: Consultor) ou, se tiver patente, um guarda: Pessoa + Funcionario (+ Guarda)
 CREATE OR ALTER PROCEDURE Prisao.RegistarFuncionario
     @NIF CHAR(9),
     @nome NVARCHAR(100),

@@ -4,7 +4,7 @@ A aplicação trabalha com a base `p1g7` da universidade e o schema `Prisao`. Us
 
 ### Abrir a aplicação compilada
 
-1. Com o projeto já instalado, seleciona `p1g7` no SSMS e executa `SQL/prisao_procedures_app.sql` uma vez para o grupo. O ficheiro contém as definições de `Prisao.RemoverPreso` e `Prisao.RegistarFuncionario`. Numa instalação de raiz, corre-o depois dos scripts iniciais do projeto.
+1. Com o projeto já instalado, seleciona `p1g7` no SSMS e executa `SQL/prisao_procedures.sql` uma vez para o grupo. Usa `CREATE OR ALTER`, por isso só cria/atualiza as procedures (incluindo `RemoverPreso`, `RegistarFuncionario` e `CriarTurno`) e não mexe nos dados.
 2. Na pasta `app`, abre `Ligacao.local.config` com o Bloco de Notas. Substitui `COLOCA_AQUI` pela palavra-passe do SQL Server. Se o ficheiro ainda não existir, copia `Ligacao.exemplo.config` para a pasta `app` com o nome `Ligacao.local.config`.
 3. Confirma que `Data Source` e `User ID` coincidem com o SSMS. Se no SSMS usas **Confiar no certificado do servidor**, põe `TrustServerCertificate=True` para esse servidor. Para uma palavra-passe com `&`, escreve `&amp;` no XML. Se a palavra-passe tiver ponto e vírgula, escreve-a entre aspas XML, por exemplo `Password=&quot;exemplo;123&quot;`.
 4. Abre `GestaoPrisional.exe`. A aplicação liga à `p1g7` e carrega os presos ao arrancar. Se estiveres fora da rede da universidade, usa o mesmo acesso de rede que usas para chegar ao servidor a partir do SSMS.
@@ -24,16 +24,24 @@ Copia `Ligacao.exemplo.config` para `Ligacao.local.config` ao lado de `GestaoPri
 | Pessoas | Presos, visitantes, funcionários e guardas, com cargo e patente | `RegistarVisitante`, `AtualizarPessoa`, `RegistarFuncionario` |
 | Visitas | Visitas e quem as supervisionou. O formulário de registo mostra os pares autorizados | `AutorizarVisitante`, `RegistarVisita` |
 | Condenações | Condenações e respetivos crimes | `RegistarCondenacao`, `AdicionarCrime` |
-| Guardas | Destacamentos e consulta de guardas em serviço por data e hora | `DestacarGuarda` |
+| Guardas | Todos os turnos (também os que ainda não têm guardas) e guardas em serviço por data e hora | `CriarTurno`, `DestacarGuarda` |
 | Histórico local | Últimas 200 operações desta aplicação neste PC | A aplicação acrescenta uma linha ao ficheiro do utilizador após cada alteração concluída |
+
+### Turnos e destacamentos
+
+O turno é uma entidade, por isso primeiro cria-se e depois destacam-se os guardas para ele. Em **Guardas**, **Criar turno** pede o dia e as horas de início e de fim. A hora de fim tem de ser depois da de início: um turno até à meia-noite acaba às 23:59, e o turno da noite é 00:00–08:00 do dia seguinte. Depois, **Destacar guarda** escolhe o guarda, o bloco e o turno. A BD recusa pôr o mesmo guarda em dois blocos no mesmo turno (PK) ou em dois turnos que se sobrepõem (trigger).
+
+### Mensagens de erro
+
+Quando o SQL Server recusa uma operação, a aplicação mostra a razão em português. As mensagens dos triggers e das procedures já vêm em português (`RAISERROR`). As das constraints (PK, UNIQUE, CHECK e FK) vêm em inglês com o nome da constraint, e `MensagensErro.cs` troca-as por uma explicação. Por exemplo, `PK_Destacamento` passa a "Esse guarda já está destacado nesse turno".
 
 ### Remover um preso
 
-Em **Presos**, seleciona a linha e carrega em **Remover preso**. A confirmação mostra o nome e o número de recluso. A aplicação apaga primeiro as visitas, as autorizações, as condenações e as ocupações desse preso. Depois apaga a pessoa. As chaves estrangeiras com `ON DELETE CASCADE` tratam da ficha de preso, dos contactos e das associações entre as condenações apagadas e os crimes. O catálogo de crimes continua disponível para os restantes presos. Os comandos usam o ID do preso selecionado e fazem parte da mesma transação.
+Em **Presos**, seleciona a linha e carrega em **Remover preso**. A confirmação mostra o nome e o número de recluso. A procedure `RemoverPreso` apaga primeiro as visitas, as autorizações, as condenações e as ocupações desse preso, e depois a pessoa. As chaves estrangeiras com `ON DELETE CASCADE` tratam da ficha de preso, dos contactos e das associações entre as condenações apagadas e os crimes. O catálogo de crimes continua disponível para os restantes presos. Tudo acontece na mesma transação.
 
 ### Registar funcionários
 
-Em **Pessoas**, **Registar guarda** pede uma patente. **Registar funcionário** sugere o cargo *Consultor*, que podes editar. Os dois formulários inserem a pessoa e o funcionário na mesma transação. O formulário de guarda insere também a patente em `Prisao.Guarda`. Podes indicar um contacto em qualquer dos formulários.
+Em **Pessoas**, **Registar guarda** pede uma patente. **Registar funcionário** sugere o cargo *Consultor*, que podes editar. Os dois formulários chamam `RegistarFuncionario`, que insere a pessoa e o funcionário na mesma transação e, no caso do guarda, também a patente em `Prisao.Guarda`. Podes indicar um contacto em qualquer dos formulários.
 
 ### Consultar o histórico
 

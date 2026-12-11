@@ -5,24 +5,26 @@
 
 # Sistema de Gestão Prisional (FBD 2026/27)
 
-Base de dados em **Microsoft SQL Server**, com tudo dentro do schema `Prisao` (na BD do grupo, `p1g7`).
+Base de dados em **Microsoft SQL Server**, com tudo dentro do schema `Prisao` (na BD do grupo, `p1g7`), e uma aplicação em **C# / Windows Forms** que trabalha sobre ela.
 
 ## Ficheiros
 
 | Ficheiro | O que tem |
 |---|---|
-| `prisao_ddl.sql` | Criação das 16 tabelas, com PK, FK, UNIQUE e CHECK |
-| `prisao_insert.sql` | Dados fictícios de demonstração |
-| `prisao_views.sql` | 7 views para as listagens da interface |
-| `prisao_udfs.sql` | 2 UDFs: `fn_LugaresLivres` (escalar) e `fn_GuardasEmServico` (tabela) |
-| `prisao_procedures.sql` | 9 stored procedures com as operações da aplicação |
-| `prisao_triggers.sql` | 6 triggers para regras que os CHECK/FK não cobrem |
-| `prisao_queries.sql` | 14 consultas de exemplo |
-| `prisao_testes.sql` | Testes manuais: o que tem de falhar e o que tem de funcionar |
+| `SQL/prisao_ddl.sql` | Criação das 16 tabelas, com PK, FK, UNIQUE e CHECK |
+| `SQL/prisao_insert.sql` | Dados fictícios de demonstração |
+| `SQL/prisao_views.sql` | 7 views para as listagens da interface |
+| `SQL/prisao_udfs.sql` | 2 UDFs: `fn_LugaresLivres` (escalar) e `fn_GuardasEmServico` (tabela) |
+| `SQL/prisao_procedures.sql` | 12 stored procedures com as operações da aplicação |
+| `SQL/prisao_triggers.sql` | 6 triggers para regras que os CHECK/FK não cobrem |
+| `SQL/prisao_queries.sql` | 14 consultas de exemplo |
+| `SQL/prisao_testes.sql` | Testes manuais: o que tem de falhar e o que tem de funcionar |
+| `Aplicacao_CSharp/` | Código da aplicação Windows Forms (ver o README dessa pasta) |
+| `app/` | A aplicação já compilada (`GestaoPrisional.exe`) |
 
 ## Como instalar
 
-Abrir cada ficheiro no SSMS, com a BD `p1g7` selecionada, e correr por esta ordem:
+Abrir cada ficheiro da pasta `SQL` no SSMS, com a BD `p1g7` selecionada, e correr por esta ordem:
 
 1. `prisao_ddl.sql` (**apaga e recria as tabelas**, perdem-se os dados que lá estiverem)
 2. `prisao_insert.sql` (só uma vez, logo a seguir ao DDL)
@@ -33,6 +35,25 @@ Abrir cada ficheiro no SSMS, com a BD `p1g7` selecionada, e correr por esta orde
 7. `prisao_queries.sql` e `prisao_testes.sql` para ver se está tudo bem
 
 Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, por isso podem ser corridos as vezes que quiserem.
+
+**Se a `p1g7` já tem as tabelas e os dados**, não voltes a correr o DDL. Para atualizar as procedures (por exemplo, para ter a `CriarTurno`), basta correr outra vez `prisao_procedures.sql`: só substitui as procedures, não mexe nos dados.
+
+## Stored procedures
+
+| Procedure | O que faz |
+|---|---|
+| `RegistarPreso` | Pessoa + Preso + primeira Ocupacao (+ contacto), numa transação |
+| `TransferirPreso` | Fecha a ocupação atual e abre outra na cela de destino, numa transação |
+| `RemoverPreso` | Apaga o preso e todo o seu histórico (visitas, autorizações, condenações, celas) |
+| `RegistarVisitante` | Pessoa + Visitante (+ contacto) |
+| `AutorizarVisitante` | Autoriza um visitante a visitar um preso |
+| `RegistarVisita` | Regista uma visita (só se o visitante estiver autorizado) |
+| `RegistarCondenacao` | Condenação + primeiro crime, e passa o preso a `condenado` |
+| `AdicionarCrime` | Acrescenta um crime a uma condenação existente |
+| `RegistarFuncionario` | Pessoa + Funcionario (ex.: Consultor) ou, com patente, também Guarda |
+| `CriarTurno` | Cria um turno (data, hora de início e de fim) |
+| `DestacarGuarda` | Põe um guarda num bloco num turno (relação ternária) |
+| `AtualizarPessoa` | Altera nome e morada de qualquer pessoa |
 
 ## O que garante cada regra
 
@@ -60,7 +81,7 @@ Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, por isso podem ser corridos 
 ## Próximos passos
 
 1. Marcar a especialização Pessoa como **disjunta** no DER e atualizar a análise de requisitos em PDF para a v2 (Ocupacao N:M com histórico e Turno).
-2. Interface em Windows Forms (C#): usar as views nas listagens e chamar as SPs com parâmetros (nunca concatenar texto do utilizador no SQL).
+2. Escrever no relatório como a aplicação usa a BD: as listagens leem as views e as alterações chamam as SPs com `SqlParameter` (nunca se concatena texto do utilizador no SQL).
 
 ## Histórico do modelo
 

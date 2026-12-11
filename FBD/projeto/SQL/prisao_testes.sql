@@ -51,6 +51,12 @@ INSERT INTO Prisao.Preso (idPessoa, numRecluso, estado, nivelPerigosidade) VALUE
 -- A13. Nem o R001 (preso) pode ser registado como visitante -> trigger TR_DisjuntaVisitante
 INSERT INTO Prisao.Visitante (idPessoa) VALUES (1);
 
+-- A14. Turno que acaba antes de começar, agora pela SP -> erro CHECK (CK_Turno_Horas)
+EXEC Prisao.CriarTurno @data = '2026-12-01', @horaInicio = '16:00', @horaFim = '08:00';
+
+-- A15. Destacar o Carlos para o Bloco A no turno 1, onde já está no Bloco B -> erro PK (PK_Destacamento)
+EXEC Prisao.DestacarGuarda @idGuarda = 7, @idBloco = 1, @idTurno = 1;
+
 
 /* ========================== PARTE B: devem funcionar ========================== */
 
@@ -86,3 +92,32 @@ ROLLBACK TRAN;
 SELECT Prisao.fn_LugaresLivres(1, 1) AS lugaresLivres_A1;                 -- 1 (capacidade 2, 1 preso)
 SELECT * FROM Prisao.fn_GuardasEmServico('2026-11-08', '10:30', NULL);     -- Carlos (B) e Sofia (A)
 SELECT * FROM Prisao.fn_GuardasEmServico('2026-11-08', '18:00', 2);        -- só o Carlos
+
+-- B5. Criar um turno novo e destacar a Sofia para o Bloco A nesse turno
+BEGIN TRAN;
+    EXEC Prisao.CriarTurno @data = '2026-12-01', @horaInicio = '08:00', @horaFim = '16:00';
+    DECLARE @turno INT = (SELECT idTurno FROM Prisao.Turno WHERE data = '2026-12-01' AND horaInicio = '08:00');
+    EXEC Prisao.DestacarGuarda @idGuarda = 8, @idBloco = 1, @idTurno = @turno;
+    SELECT * FROM Prisao.fn_GuardasEmServico('2026-12-01', '10:00', NULL);     -- só a Sofia, no Bloco A
+ROLLBACK TRAN;
+
+-- B6. Registar um consultor (só Funcionario) e um guarda (Funcionario + Guarda)
+BEGIN TRAN;
+    EXEC Prisao.RegistarFuncionario @NIF = '900000011', @nome = N'Rui Teixeira', @dataNascimento = '1985-07-07',
+         @numFuncionario = 104, @dataAdmissao = '2026-12-01', @cargo = N'Consultor';
+    EXEC Prisao.RegistarFuncionario @NIF = '900000012', @nome = N'Paulo Reis', @dataNascimento = '1990-01-20',
+         @numFuncionario = 105, @dataAdmissao = '2026-12-01', @cargo = N'Guarda', @patente = N'Guarda';
+    SELECT pe.nome, f.cargo, g.patente
+    FROM Prisao.Funcionario AS f
+    JOIN Prisao.Pessoa AS pe ON pe.idPessoa = f.idPessoa
+    LEFT JOIN Prisao.Guarda AS g ON g.idPessoa = f.idPessoa
+    WHERE f.numFuncionario IN (104, 105);                                    -- o Rui sem patente, o Paulo com
+ROLLBACK TRAN;
+
+-- B7. Remover o R003 e todo o seu histórico (os outros presos ficam iguais)
+BEGIN TRAN;
+    EXEC Prisao.RemoverPreso @idPreso = 3, @numRecluso = 'R003';
+    SELECT COUNT(*) AS pessoaR003 FROM Prisao.Pessoa WHERE idPessoa = 3;            -- 0
+    SELECT COUNT(*) AS visitasR003 FROM Prisao.Visita WHERE idPreso = 3;            -- 0
+    SELECT COUNT(*) AS condenacoesR001 FROM Prisao.Condenacao WHERE idPreso = 1;    -- 1
+ROLLBACK TRAN;
