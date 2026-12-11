@@ -65,10 +65,10 @@ namespace GestaoPrisional
                 Atualizar();
                 estado.Text = "Alteração guardada. " + estado.Text;
             }
-            catch (SqlException erro)
+            catch (Exception erro)
             {
                 estado.Text = "Alteração guardada. A atualização da lista falhou.";
-                MessageBox.Show(this, estado.Text + Environment.NewLine + erro.Message, Text,
+                MessageBox.Show(this, estado.Text + Environment.NewLine + MensagensErro.Texto(erro), Text,
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
@@ -302,6 +302,23 @@ namespace GestaoPrisional
             }
         }
 
+        // O turno é uma entidade: primeiro cria-se o turno, depois destacam-se os guardas para ele.
+        private void CriarTurno()
+        {
+            using (var form = new FormularioDados("Criar turno"))
+            {
+                var dia = form.Data("Dia", DateTime.Today);
+                var inicio = form.Hora("Hora de início", 8, 0);
+                var fim = form.Hora("Hora de fim", 16, 0);
+                Guardar(form, "CriarTurno", () => new[]
+                {
+                    Parametro("@data", SqlDbType.Date, dia.Value.Date),
+                    Parametro("@horaInicio", SqlDbType.Time, HoraDe(inicio)),
+                    Parametro("@horaFim", SqlDbType.Time, HoraDe(fim))
+                });
+            }
+        }
+
         private void DestacarGuarda()
         {
             using (var form = new FormularioDados("Destacar guarda"))
@@ -309,6 +326,7 @@ namespace GestaoPrisional
                 var guarda = form.Escolher("Guarda", bd.Consultar(OpcoesGuardas));
                 var bloco = form.Escolher("Bloco", bd.Consultar(
                     "SELECT idBloco, nome AS descricao FROM Prisao.Bloco ORDER BY nome;"));
+                // Se o turno que queres não aparecer, cria-o primeiro com o botão "Criar turno".
                 var turno = form.Escolher("Turno", bd.Consultar(@"SELECT idTurno,
                     CONCAT(CONVERT(CHAR(10), data, 103), N' · ', CONVERT(CHAR(5), horaInicio, 108),
                            N'–', CONVERT(CHAR(5), horaFim, 108)) AS descricao

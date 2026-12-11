@@ -79,7 +79,7 @@ ORDER BY p.numRecluso;";
             AdicionarSeparador("Guardas", guardas, Rotulo("Data e hora"), diaGuarda, horaGuarda,
                 Botao("Em serviço", () => { filtrarTurnos = true; Atualizar(); }),
                 Botao("Todos os turnos", () => { filtrarTurnos = false; Atualizar(); }),
-                Botao("Destacar guarda", DestacarGuarda));
+                Botao("Criar turno", CriarTurno), Botao("Destacar guarda", DestacarGuarda));
             AdicionarSeparador("Histórico local", historicoLocal, Botao("Atualizar", Atualizar),
                 Rotulo("Operações desta aplicação neste PC"));
 
@@ -144,13 +144,12 @@ ORDER BY p.numRecluso;";
             {
                 acao();
             }
-            catch (Exception erro) when (erro is SqlException || erro is ArgumentException ||
-                                         erro is InvalidOperationException || erro is System.IO.IOException ||
-                                         erro is UnauthorizedAccessException || erro is System.Security.SecurityException)
+            catch (Exception erro)
             {
+                // Qualquer erro aparece numa mensagem em vez de fechar a aplicação.
                 estado.Text = bd == null ? "A ligação à p1g7 falhou." : "A operação falhou.";
                 UseWaitCursor = false;
-                MessageBox.Show(this, erro.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, MensagensErro.Texto(erro), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
@@ -246,16 +245,19 @@ ORDER BY p.numRecluso;";
                         FROM Prisao.vw_Condenacoes ORDER BY dataSentenca DESC, idCondenacao, codCrime;");
                     break;
                 case 5:
-                    const string colunasGuardas = @"SELECT nomeGuarda AS Guarda, patente AS Patente,
-                        nomeBloco AS Bloco, data AS Data, horaInicio AS Início, horaFim AS Fim ";
                     if (filtrarTurnos)
-                        Preencher(guardas, colunasGuardas +
-                            "FROM Prisao.fn_GuardasEmServico(@data, @hora, NULL) ORDER BY nomeBloco, nomeGuarda;",
+                        Preencher(guardas, @"SELECT nomeGuarda AS Guarda, patente AS Patente,
+                            nomeBloco AS Bloco, data AS Data, horaInicio AS Início, horaFim AS Fim
+                            FROM Prisao.fn_GuardasEmServico(@data, @hora, NULL) ORDER BY nomeBloco, nomeGuarda;",
                             Parametro("@data", SqlDbType.Date, diaGuarda.Value.Date),
-                            Parametro("@hora", SqlDbType.Time, new TimeSpan(horaGuarda.Value.Hour, horaGuarda.Value.Minute, 0)));
+                            Parametro("@hora", SqlDbType.Time, FormularioDados.HoraDe(horaGuarda)));
                     else
-                        Preencher(guardas, colunasGuardas +
-                            "FROM Prisao.vw_GuardasDestacados ORDER BY data DESC, horaInicio, nomeBloco, nomeGuarda;");
+                        // LEFT JOIN: os turnos ainda sem guardas também aparecem (com o guarda vazio).
+                        Preencher(guardas, @"SELECT t.data AS Data, t.horaInicio AS Início, t.horaFim AS Fim,
+                            g.nomeGuarda AS Guarda, g.patente AS Patente, g.nomeBloco AS Bloco
+                            FROM Prisao.Turno AS t
+                            LEFT JOIN Prisao.vw_GuardasDestacados AS g ON g.idTurno = t.idTurno
+                            ORDER BY t.data DESC, t.horaInicio, g.nomeBloco, g.nomeGuarda;");
                     break;
                 case 6:
                     var dados = HistoricoLocal.Ler();

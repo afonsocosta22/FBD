@@ -18,8 +18,9 @@ namespace GestaoPrisional
         {
             // Guardamos referências dos registos. O formulário também contém nome, NIF e morada.
             var referencias = valores.Where(p => p.ParameterName.StartsWith("@id", StringComparison.Ordinal)
-                || p.ParameterName.StartsWith("@num", StringComparison.Ordinal) || p.ParameterName == "@codCrime")
-                .Select(p => p.ParameterName.Substring(1) + "=" + p.Value);
+                || p.ParameterName.StartsWith("@num", StringComparison.Ordinal) || p.ParameterName == "@codCrime"
+                || p.ParameterName == "@data" || p.ParameterName == "@horaInicio" || p.ParameterName == "@horaFim")
+                .Select(p => p.ParameterName.Substring(1) + "=" + Valor(p.Value));
             string detalhe = string.Join(", ", referencias).Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
             string linha = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\t" + operacao + "\t" + detalhe;
             AcederAoFicheiro(() =>
@@ -27,6 +28,16 @@ namespace GestaoPrisional
                 Directory.CreateDirectory(pasta);
                 File.AppendAllText(ficheiro, linha + Environment.NewLine, Encoding.UTF8);
             });
+        }
+
+        // Datas e horas num formato que não depende das definições regionais do Windows.
+        private static string Valor(object valor)
+        {
+            if (valor is DateTime)
+                return ((DateTime)valor).ToString("yyyy-MM-dd");
+            if (valor is TimeSpan)
+                return ((TimeSpan)valor).ToString(@"hh\:mm");
+            return Convert.ToString(valor);
         }
 
         public static DataTable Ler()

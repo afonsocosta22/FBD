@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using System.Data.SqlClient;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -82,6 +81,25 @@ namespace GestaoPrisional
             return seletor;
         }
 
+        public DateTimePicker Hora(string rotulo, int horas, int minutos)
+        {
+            var seletor = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "HH:mm",
+                ShowUpDown = true,
+                Value = DateTime.Today.AddHours(horas).AddMinutes(minutos)
+            };
+            Adicionar(rotulo, seletor);
+            return seletor;
+        }
+
+        // Só a hora e os minutos de um seletor de horas (para parâmetros TIME).
+        public static TimeSpan HoraDe(DateTimePicker seletor)
+        {
+            return new TimeSpan(seletor.Value.Hour, seletor.Value.Minute, 0);
+        }
+
         public NumericUpDown Numero(string rotulo, int minimo, int maximo, int valor)
         {
             var seletor = new NumericUpDown { Minimum = minimo, Maximum = maximo, Value = valor };
@@ -142,10 +160,10 @@ namespace GestaoPrisional
                     acao();
                     DialogResult = DialogResult.OK;
                 }
-                catch (Exception erro) when (erro is SqlException || erro is ArgumentException ||
-                                             erro is InvalidOperationException)
+                catch (Exception erro)
                 {
-                    MessageBox.Show(this, erro.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    // O formulário fica aberto para corrigir os dados e tentar outra vez.
+                    MessageBox.Show(this, MensagensErro.Texto(erro), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 finally
                 {
