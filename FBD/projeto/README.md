@@ -12,6 +12,7 @@ Base de dados em **Microsoft SQL Server**, com tudo dentro do schema `Prisao` (n
 | Ficheiro | O que tem |
 |---|---|
 | `SQL/prisao_ddl.sql` | Criação das 16 tabelas, com PK, FK, UNIQUE e CHECK |
+| `SQL/prisao_indexes.sql` | 4 índices nas FKs mais pesquisadas |
 | `SQL/prisao_insert.sql` | Dados fictícios de demonstração |
 | `SQL/prisao_views.sql` | 7 views para as listagens da interface |
 | `SQL/prisao_udfs.sql` | 2 UDFs: `fn_LugaresLivres` (escalar) e `fn_GuardasEmServico` (tabela) |
@@ -27,23 +28,33 @@ Base de dados em **Microsoft SQL Server**, com tudo dentro do schema `Prisao` (n
 Abrir cada ficheiro da pasta `SQL` no SSMS, com a BD `p1g7` selecionada, e correr por esta ordem:
 
 1. `prisao_ddl.sql` (**apaga e recria as tabelas**, perdem-se os dados que lá estiverem)
-2. `prisao_insert.sql` (só uma vez, logo a seguir ao DDL)
-3. `prisao_views.sql`
-4. `prisao_udfs.sql`
-5. `prisao_procedures.sql`
-6. `prisao_triggers.sql` (depois das UDFs, porque o trigger da capacidade usa `fn_LugaresLivres`)
-7. `prisao_queries.sql` e `prisao_testes.sql` para ver se está tudo bem
+2. `prisao_indexes.sql`
+3. `prisao_insert.sql` (só uma vez, logo a seguir ao DDL)
+4. `prisao_views.sql`
+5. `prisao_udfs.sql`
+6. `prisao_procedures.sql`
+7. `prisao_triggers.sql` (depois das UDFs, porque o trigger da capacidade usa `fn_LugaresLivres`)
+8. `prisao_queries.sql` e `prisao_testes.sql` para ver se está tudo bem
 
-Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, por isso podem ser corridos as vezes que quiserem.
+Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, e o `prisao_indexes.sql` apaga cada índice antes de o criar, por isso podem ser corridos as vezes que quiserem.
 
-**Se a `p1g7` já tem as tabelas e os dados**, não voltes a correr o DDL. Para atualizar as procedures (por exemplo, para ter a `CriarTurno`), basta correr outra vez `prisao_procedures.sql`: só substitui as procedures, não mexe nos dados.
+**Se a `p1g7` já tem as tabelas e os dados**, não voltes a correr o DDL. Para atualizar as procedures (por exemplo, para ter a `CriarTurno`), basta correr outra vez `prisao_procedures.sql`. Para criar os índices, corre `prisao_indexes.sql`. Nenhum dos dois mexe nos dados.
 
 ## Correr a aplicação (para o professor)
 
 1. Abrir `app/GestaoPrisional.exe` (precisa do .NET Framework 4.8, que já vem com o Windows 10/11).
-2. Os dados de ligação à `p1g7` (servidor, utilizador e palavra-passe) estão em `app/Ligacao.local.config`. Esse ficheiro vai no zip da entrega, mas não está no GitHub, porque tem a palavra-passe.
+2. Os dados de ligação à `p1g7` (servidor, utilizador e palavra-passe) estão num ficheiro `Ligacao.local.config`. Esse ficheiro vai no zip da entrega, mas não está no GitHub, porque tem a palavra-passe.
 3. O servidor `192.168.182.10` só é acessível a partir da rede da UA ou da VPN da UA.
 4. A aplicação liga à `p1g7` ao abrir e mostra a lista de presos. Se a ligação falhar, aparece a razão e o botão **Tentar ligar**.
+
+### Onde mudar o utilizador da base de dados
+
+Basta alterar `User ID` e `Password` (e, se for outra BD, `Data Source` e `Initial Catalog`) na linha `connectionString` de:
+
+- `app/Ligacao.local.config`, para o executável já compilado;
+- `Aplicacao_CSharp/Ligacao.local.config`, para correr o projeto no Visual Studio (F5). Ao compilar, este ficheiro é copiado para junto do executável.
+
+Não é preciso recompilar: a aplicação lê este ficheiro sempre que arranca. O código que o lê está no construtor de `Aplicacao_CSharp/BaseDados.cs`.
 
 ## Stored procedures
 
@@ -82,7 +93,7 @@ Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, por isso podem ser corridos 
 - **Turnos** não passam da meia-noite (`CHECK horaFim > horaInicio`). Um turno da noite regista-se como 00:00–08:00 do dia seguinte. Assim a pergunta do motim é só `data = X AND hora entre horaInicio e horaFim`.
 - **Ocupação**: `dataFim = NULL` é a cela atual. Numa transferência, a ocupação antiga fecha no dia anterior e a nova começa no dia da transferência (SP `TransferirPreso`).
 - **Condenação com vários crimes**: `RegistarCondenacao` cria a condenação com o primeiro crime e `AdicionarCrime` acrescenta os outros.
-- Só usamos matéria dada nas aulas. Por exemplo, **não há índices** (os UNIQUE e as PK já criam os seus automaticamente).
+- **Índices**: além dos que as PK e os UNIQUE já criam, há 4 índices nas FKs mais pesquisadas (`prisao_indexes.sql`, que explica cada um).
 - Os erros nos triggers e SPs usam `RAISERROR` + `ROLLBACK TRAN`, como nos exemplos das aulas.
 
 ## Próximos passos
