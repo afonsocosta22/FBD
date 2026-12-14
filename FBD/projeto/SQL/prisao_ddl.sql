@@ -1,14 +1,8 @@
-/* =====================================================================
-   FBD 2026/27 - Grupo p1g7
-   Diogo Arede nº132465
-   Afonso Costa nº132154
-
-   Sistema de Gestão Prisional - DDL (Microsoft SQL Server)
-   Todas as tabelas ficam no schema "Prisao" para não as perder no meio das
-   tabelas das aulas.
-
-   ATENÇÃO: correr isto apaga e volta a criar as tabelas (perdem-se os dados).
-   ===================================================================== */
+/* 
+FBD 2026/27 - Grupo p1g7
+Diogo Arede nº132465
+Afonso Costa nº132154
+*/
 
 IF SCHEMA_ID('Prisao') IS NULL
     EXEC('CREATE SCHEMA Prisao');

@@ -1,6 +1,4 @@
-/* Dados fictícios de demonstração.
-   Correr UMA vez, logo a seguir ao DDL (tabelas acabadas de criar),
-   porque os ids IDENTITY começam em 1 e os INSERTs contam com isso. */
+/* Dados inventados de simulação*/
 
 -- 1. PESSOA
 INSERT INTO Prisao.Pessoa

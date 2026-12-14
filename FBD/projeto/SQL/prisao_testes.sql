@@ -5,7 +5,7 @@
    PARTE B: cada comando tem de funcionar. Estão dentro de BEGIN TRAN ... ROLLBACK
             para não estragar os dados de demonstração. */
 
-/* =========================== PARTE A: devem falhar =========================== */
+/* PARTE A: devem falhar */
 
 -- A1. NIF repetido -> erro UNIQUE (UQ_Pessoa_NIF)
 INSERT INTO Prisao.Pessoa (NIF, nome, dataNascimento) VALUES ('900000001', N'Duplicado', '1980-01-01');
@@ -58,7 +58,7 @@ EXEC Prisao.CriarTurno @data = '2026-12-01', @horaInicio = '16:00', @horaFim = '
 EXEC Prisao.DestacarGuarda @idGuarda = 7, @idBloco = 1, @idTurno = 1;
 
 
-/* ========================== PARTE B: devem funcionar ========================== */
+/* PARTE B: devem funcionar */
 
 -- B1. Registar um preso novo com a SP (cria Pessoa + Preso + Ocupacao de uma vez)
 BEGIN TRAN;

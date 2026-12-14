@@ -1,9 +1,3 @@
-/* Stored Procedures: as operações que a interface vai chamar com EXEC.
-   Correr depois do DDL e das views.
-
-   As SPs que mexem em várias tabelas usam uma transação com TRY...CATCH:
-   se alguma coisa falhar, faz-se ROLLBACK e não fica nada a meio
-   (ex.: uma Pessoa criada sem o Preso correspondente). */
 
 -- Regista um preso novo: Pessoa + Preso + primeira Ocupacao (+ contacto, se houver)
 CREATE OR ALTER PROCEDURE Prisao.RegistarPreso

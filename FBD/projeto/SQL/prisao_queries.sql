@@ -1,5 +1,3 @@
-/* Consultas de demonstração (só leitura). Correr depois das views e das UDFs.
-   Cada GO separa uma consulta; mudar os valores do DECLARE para pesquisar outra coisa. */
 
 -- Q01: Todos os presos, com os dados pessoais e o estado.
 SELECT idPreso, numRecluso, nome, NIF, estado, nivelPerigosidade

@@ -1,5 +1,4 @@
-/* Views: consultas guardadas que a interface (Windows Forms) usa nas listagens.
-   Correr depois do DDL. CREATE OR ALTER deixa voltar a correr o ficheiro. */
+
 
 -- Presos com os dados pessoais (junta a superclasse Pessoa com a subclasse Preso)
 CREATE OR ALTER VIEW Prisao.vw_Presos AS

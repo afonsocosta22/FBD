@@ -1,11 +1,4 @@
-/* Triggers: regras que um CHECK ou uma FK não conseguem garantir sozinhos,
-   porque precisam de olhar para outras linhas/tabelas.
-   Correr depois do DDL e das UDFs (o primeiro trigger usa fn_LugaresLivres).
 
-   Todos são AFTER: a linha já foi escrita; se a regra falhar,
-   RAISERROR + ROLLBACK TRAN anula a operação (como no exemplo das aulas).
-   Usamos EXISTS sobre a tabela "inserted" para funcionar também com INSERTs
-   de várias linhas de uma vez. */
 
 -- 1) Uma cela não pode ter mais presos do que a sua capacidade
 CREATE OR ALTER TRIGGER Prisao.TR_CapacidadeCela

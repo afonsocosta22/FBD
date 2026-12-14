@@ -1,4 +1,4 @@
-/* User Defined Functions (UDF). Correr depois do DDL. */
+
 
 -- UDF escalar: quantos lugares livres tem uma cela agora.
 -- Também é usada pelo trigger TR_CapacidadeCela.
@@ -20,9 +20,7 @@ BEGIN
 END;
 GO
 
--- UDF inline table-valued: a pergunta do "motim".
--- Que guardas estavam de serviço num certo dia e hora? (@idBloco = NULL -> todos os blocos)
--- Exemplo: SELECT * FROM Prisao.fn_GuardasEmServico('2026-11-08', '10:30', NULL);
+-- UDF inline table-valued: Que guardas estavam de serviço num certo dia e hora? (@idBloco = NULL -> todos os blocos)
 CREATE OR ALTER FUNCTION Prisao.fn_GuardasEmServico (@data DATE, @hora TIME(0), @idBloco INT)
 RETURNS TABLE
 AS
