@@ -30,14 +30,14 @@ namespace GestaoPrisional
             }
         }
 
-        // Tal como no exemplo da aula, este método cria uma SqlConnection.
+        // criar uma SqlConnection.
         private SqlConnection GetSGBDConnection()
         {
             return new SqlConnection(cadeiaLigacao);
         }
 
         public DataTable Consultar(string sql, params SqlParameter[] parametros)
-        {
+        {   //using garante que os recursos são fechados automaticamente quando saimos do bloco de código
             using (var conexao = GetSGBDConnection())
             using (var comando = new SqlCommand(sql, conexao))
             {
