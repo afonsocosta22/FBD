@@ -83,6 +83,38 @@ namespace GestaoPrisional
                 ORDER BY c.nomeBloco, c.numCela;", Parametro("@preso", SqlDbType.Int, preso));
         }
 
+        private void AdicionarCela()
+        {
+            using (var form = new FormularioDados("Adicionar cela"))
+            {
+                var bloco = form.Escolher("Bloco", bd.Consultar(@"
+                    SELECT b.idBloco, b.nome AS descricao, COALESCE(MAX(c.numero), 0) + 1 AS proximo
+                    FROM Prisao.Bloco AS b
+                    LEFT JOIN Prisao.Cela AS c ON c.idBloco = b.idBloco
+                    GROUP BY b.idBloco, b.nome ORDER BY b.nome;"));
+                var numero = form.Numero("N.º da cela", 1, short.MaxValue, 1);
+                var capacidade = form.Numero("Capacidade", 1, 2, 1);
+                var tipo = form.Escolher("Tipo", "individual", "partilhada", "isolamento");
+
+                // Sugerir o número seguinte no bloco, deixando o utilizador escolher outro.
+                Action sugerirNumero = () =>
+                {
+                    int proximo = (int)Opcao(bloco)["proximo"];
+                    numero.Value = proximo <= short.MaxValue ? proximo : 1;
+                };
+                form.Shown += (s, e) => sugerirNumero();
+                bloco.SelectionChangeCommitted += (s, e) => sugerirNumero();
+
+                Guardar(form, "AdicionarCela", () => new[]
+                {
+                    Parametro("@idBloco", SqlDbType.Int, Opcao(bloco)["idBloco"]),
+                    Parametro("@numero", SqlDbType.SmallInt, (short)numero.Value),
+                    Parametro("@capacidade", SqlDbType.TinyInt, (byte)capacidade.Value),
+                    Parametro("@tipo", SqlDbType.VarChar, tipo.Text, 20)
+                });
+            }
+        }
+
         private void RegistarPreso()
         {
             var opcoes = CelasDisponiveis();

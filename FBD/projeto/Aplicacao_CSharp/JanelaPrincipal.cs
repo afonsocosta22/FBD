@@ -27,6 +27,15 @@ namespace GestaoPrisional
         private readonly DataGridView condenacoes = Grelha();
         private readonly DataGridView guardas = Grelha();
         private readonly DataGridView historicoLocal = Grelha();
+        private readonly DataGridView consultas = Grelha();
+        private readonly ComboBox consulta = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList, Width = 335
+        };
+        private readonly DateTimePicker diaLotacao = new DateTimePicker
+        {
+            Format = DateTimePickerFormat.Short, Width = 115, MaxDate = DateTime.Today
+        };
         private BaseDados bd;
         private bool ocupado;
         private bool filtrarTurnos;
@@ -68,7 +77,8 @@ ORDER BY p.numRecluso;";
                 Botao("Mostrar todos", () => { pesquisa.Clear(); Atualizar(); }),
                 Botao("Registar preso", RegistarPreso), Botao("Transferir", TransferirPreso),
                 Botao("Ver histórico", Historico), Botao("Remover preso", RemoverPreso));
-            AdicionarSeparador("Celas", celas, apenasVagas, Botao("Atualizar", Atualizar));
+            AdicionarSeparador("Celas", celas, apenasVagas, Botao("Atualizar", Atualizar),
+                Botao("Adicionar cela", AdicionarCela));
             AdicionarSeparador("Pessoas", pessoas, Botao("Atualizar", Atualizar),
                 Botao("Registar visitante", RegistarVisitante), Botao("Registar guarda", () => RegistarFuncionario(true)),
                 Botao("Registar funcionário", () => RegistarFuncionario(false)), Botao("Editar dados", AtualizarPessoa));
@@ -82,6 +92,23 @@ ORDER BY p.numRecluso;";
                 Botao("Criar turno", CriarTurno), Botao("Destacar guarda", DestacarGuarda));
             AdicionarSeparador("Histórico local", historicoLocal, Botao("Atualizar", Atualizar),
                 Rotulo("Operações desta aplicação neste PC"));
+            consulta.Items.AddRange(new[] {
+                "Presos com visitas acima da média",
+                "Autorizações sem visitas",
+                "Lotação por bloco numa data",
+                "Blocos com ocupação acima da média"
+            });
+            consulta.SelectedIndex = 0;
+            var rotuloData = Rotulo("Data");
+            rotuloData.Visible = diaLotacao.Visible = false;
+            AdicionarSeparador("Consultas", consultas, Rotulo("Consulta"), consulta,
+                rotuloData, diaLotacao, Botao("Atualizar", Atualizar));
+            consulta.SelectedIndexChanged += (s, e) =>
+            {
+                rotuloData.Visible = diaLotacao.Visible = consulta.SelectedIndex == 2;
+                ExecutarNaJanela(Atualizar);
+            };
+            diaLotacao.ValueChanged += (s, e) => ExecutarNaJanela(Atualizar);
 
             ligar.Click += (s, e) => ExecutarNaJanela(LigarAoAbrir);
             Shown += (s, e) => ExecutarNaJanela(LigarAoAbrir);
@@ -197,8 +224,83 @@ ORDER BY p.numRecluso;";
                     coluna.DefaultCellStyle.Format = coluna.Name == "Data e hora" ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy";
                 if (dados.Columns[coluna.DataPropertyName].DataType == typeof(TimeSpan))
                     coluna.DefaultCellStyle.Format = @"hh\:mm";
+                if (coluna.Name == "Ocupação (%)")
+                    coluna.DefaultCellStyle.Format = "N2";
                 if (coluna.Name == "ID")
                     coluna.Visible = false;
+            }
+        }
+
+        private void AtualizarConsulta()
+        {
+            consultas.DataSource = null;
+            switch (consulta.SelectedIndex)
+            {
+                case 0:
+                    // A média também inclui os presos sem visitas.
+                    Preencher(consultas, @"WITH VisitasPorPreso AS (
+                        SELECT p.idPessoa, p.numRecluso, COUNT(v.idVisita) AS totalVisitas
+                        FROM Prisao.Preso AS p
+                        LEFT JOIN Prisao.Visita AS v ON v.idPreso = p.idPessoa
+                        GROUP BY p.idPessoa, p.numRecluso
+                    )
+                    SELECT vp.numRecluso AS [N.º recluso], pe.nome AS Preso, vp.totalVisitas AS Visitas
+                    FROM VisitasPorPreso AS vp
+                    JOIN Prisao.Pessoa AS pe ON pe.idPessoa = vp.idPessoa
+                    WHERE vp.totalVisitas > (
+                        SELECT AVG(CAST(totalVisitas AS DECIMAL(18, 4))) FROM VisitasPorPreso
+                    )
+                    ORDER BY vp.totalVisitas DESC, vp.numRecluso;");
+                    break;
+                case 1:
+                    Preencher(consultas, @"SELECT p.numRecluso AS [N.º recluso], preso.nome AS Preso,
+                        visitante.nome AS Visitante, a.grauParentesco AS Relação,
+                        a.dataAutorizacao AS [Data de autorização]
+                        FROM Prisao.Autorizacao AS a
+                        JOIN Prisao.Preso AS p ON p.idPessoa = a.idPreso
+                        JOIN Prisao.Pessoa AS preso ON preso.idPessoa = p.idPessoa
+                        JOIN Prisao.Pessoa AS visitante ON visitante.idPessoa = a.idVisitante
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM Prisao.Visita AS v
+                            WHERE v.idPreso = a.idPreso AND v.idVisitante = a.idVisitante
+                        )
+                        ORDER BY a.dataAutorizacao, p.numRecluso, visitante.nome;");
+                    break;
+                case 2:
+                    // Contar por cela antes de somar por bloco evita duplicar a capacidade.
+                    Preencher(consultas, @"WITH Lotacao AS (
+                        SELECT c.idBloco, c.numero, c.capacidade, COUNT(o.idPreso) AS ocupantes
+                        FROM Prisao.Cela AS c
+                        LEFT JOIN Prisao.Ocupacao AS o ON o.idBloco = c.idBloco AND o.numCela = c.numero
+                            AND o.dataInicio <= @data AND (o.dataFim IS NULL OR o.dataFim >= @data)
+                        GROUP BY c.idBloco, c.numero, c.capacidade
+                    )
+                    SELECT @data AS Data, b.nome AS Bloco, COUNT(*) AS Celas,
+                           SUM(l.capacidade) AS Capacidade, SUM(l.ocupantes) AS Ocupantes,
+                           SUM(l.capacidade) - SUM(l.ocupantes) AS Vagas,
+                           CAST(100.0 * SUM(l.ocupantes) / NULLIF(SUM(l.capacidade), 0)
+                                AS DECIMAL(6, 2)) AS [Ocupação (%)]
+                    FROM Lotacao AS l
+                    JOIN Prisao.Bloco AS b ON b.idBloco = l.idBloco
+                    GROUP BY b.idBloco, b.nome
+                    ORDER BY [Ocupação (%)] DESC, b.nome;",
+                        Parametro("@data", SqlDbType.Date, diaLotacao.Value.Date));
+                    break;
+                case 3:
+                    // Q15 compara as percentagens de ocupação atuais dos blocos.
+                    Preencher(consultas, @"WITH LotacaoBlocos AS (
+                        SELECT nomeBloco, SUM(capacidade) AS capacidadeTotal,
+                               SUM(ocupantes) AS totalPresos,
+                               100.0 * SUM(ocupantes) / SUM(capacidade) AS percentagemOcupacao
+                        FROM Prisao.vw_LotacaoCelas
+                        GROUP BY nomeBloco
+                    )
+                    SELECT nomeBloco AS Bloco, capacidadeTotal AS Capacidade,
+                           totalPresos AS Ocupantes, percentagemOcupacao AS [Ocupação (%)]
+                    FROM LotacaoBlocos
+                    WHERE percentagemOcupacao > (SELECT AVG(percentagemOcupacao) FROM LotacaoBlocos)
+                    ORDER BY percentagemOcupacao DESC;");
+                    break;
             }
         }
 
@@ -263,6 +365,9 @@ ORDER BY p.numRecluso;";
                     var dados = HistoricoLocal.Ler();
                     Apresentar(historicoLocal, dados);
                     AtualizarEstado(dados.Rows.Count);
+                    break;
+                case 7:
+                    AtualizarConsulta();
                     break;
             }
         }
