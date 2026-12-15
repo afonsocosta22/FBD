@@ -329,3 +329,17 @@ BEGIN
     COMMIT TRAN;
 END;
 GO
+-- adiciona uma cela
+CREATE OR ALTER PROCEDURE Prisao.AdicionarCela
+    @idBloco INT,
+    @numero SMALLINT,
+    @capacidade TINYINT,
+    @tipo VARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO Prisao.Cela (idBloco, numero, capacidade, tipo)
+    VALUES (@idBloco, @numero, @capacidade, @tipo);
+END;
+GO

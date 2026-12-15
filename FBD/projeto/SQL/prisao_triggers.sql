@@ -114,3 +114,22 @@ BEGIN
     END
 END;
 GO
+
+-- 7) Uma cela só pode ter 1 ou 2 lugares
+CREATE OR ALTER TRIGGER Prisao.TR_ValidarCapacidadeCela
+ON Prisao.Cela
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted
+        WHERE capacidade < 1 OR capacidade > 2
+    )
+    BEGIN
+        RAISERROR ('A cela só pode ter 1 ou 2 lugares.', 16, 1);
+        ROLLBACK TRAN;
+    END
+END;
+GO

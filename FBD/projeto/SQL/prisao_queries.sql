@@ -125,3 +125,21 @@ LEFT JOIN Prisao.Funcionario AS f ON f.idPessoa = pe.idPessoa
 LEFT JOIN Prisao.Guarda AS g ON g.idPessoa = pe.idPessoa
 ORDER BY pe.idPessoa;
 GO
+-- Q15 — Blocos com ocupação acima da média
+WITH LotacaoBlocos AS (
+    SELECT nomeBloco,
+           SUM(capacidade) AS capacidadeTotal,
+           SUM(ocupantes) AS totalPresos,
+           100.0 * SUM(ocupantes) /
+           SUM(capacidade) AS percentagemOcupacao
+    FROM Prisao.vw_LotacaoCelas
+    GROUP BY nomeBloco
+)
+SELECT *
+FROM LotacaoBlocos
+WHERE percentagemOcupacao > (
+    SELECT AVG(percentagemOcupacao)
+    FROM LotacaoBlocos
+)
+ORDER BY percentagemOcupacao DESC;
+GO
