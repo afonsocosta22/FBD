@@ -287,7 +287,7 @@ ORDER BY p.numRecluso;";
                         Parametro("@data", SqlDbType.Date, diaLotacao.Value.Date));
                     break;
                 case 3:
-                    // Q15 compara as percentagens de ocupação atuais dos blocos.
+                    // Q18 compara as percentagens de ocupação atuais dos blocos.
                     Preencher(consultas, @"WITH LotacaoBlocos AS (
                         SELECT nomeBloco, SUM(capacidade) AS capacidadeTotal,
                                SUM(ocupantes) AS totalPresos,

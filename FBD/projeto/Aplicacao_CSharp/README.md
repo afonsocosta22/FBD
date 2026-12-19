@@ -4,7 +4,7 @@ A aplicação trabalha com a base `p1g7` da universidade e o schema `Prisao`. Us
 
 ### Abrir a aplicação compilada
 
-1. Com o projeto já instalado, seleciona `p1g7` no SSMS e executa `SQL/prisao_procedures.sql` uma vez para o grupo. Usa `CREATE OR ALTER`, por isso só cria/atualiza as procedures (incluindo `RemoverPreso`, `RegistarFuncionario` e `CriarTurno`) e não mexe nos dados.
+1. Com o projeto já instalado, seleciona `p1g7` no SSMS e executa `SQL/prisao_procedures.sql` uma vez para o grupo. Usa `CREATE OR ALTER`, por isso só cria/atualiza as procedures (incluindo `RemoverPreso`, `RegistarFuncionario`, `CriarTurno` e `AdicionarCela`) e não mexe nos dados.
 2. Na pasta `app`, abre `Ligacao.local.config` com o Bloco de Notas. Substitui `COLOCA_AQUI` pela palavra-passe do SQL Server. Se o ficheiro ainda não existir, copia `Ligacao.exemplo.config` para a pasta `app` com o nome `Ligacao.local.config`.
 3. Confirma que `Data Source` e `User ID` coincidem com o SSMS. Se no SSMS usas **Confiar no certificado do servidor**, põe `TrustServerCertificate=True` para esse servidor. Para uma palavra-passe com `&`, escreve `&amp;` no XML. Se a palavra-passe tiver ponto e vírgula, escreve-a entre aspas XML, por exemplo `Password=&quot;exemplo;123&quot;`.
 4. Abre `GestaoPrisional.exe`. A aplicação liga à `p1g7` e carrega os presos ao arrancar. Se estiveres fora da rede da universidade, usa o mesmo acesso de rede que usas para chegar ao servidor a partir do SSMS.
@@ -20,11 +20,12 @@ Copia `Ligacao.exemplo.config` para `Ligacao.local.config` ao lado de `GestaoPri
 | Separador | Leitura | Operações de escrita |
 |---|---|---|
 | Presos | Lista por número de recluso, cela atual e histórico de ocupações | `RegistarPreso`, `TransferirPreso`, `RemoverPreso` |
-| Celas | Lotação e vagas | |
+| Celas | Lotação e vagas | `AdicionarCela` |
 | Pessoas | Presos, visitantes, funcionários e guardas, com cargo e patente | `RegistarVisitante`, `AtualizarPessoa`, `RegistarFuncionario` |
 | Visitas | Visitas e quem as supervisionou. O formulário de registo mostra os pares autorizados | `AutorizarVisitante`, `RegistarVisita` |
 | Condenações | Condenações e respetivos crimes | `RegistarCondenacao`, `AdicionarCrime` |
 | Guardas | Todos os turnos (também os que ainda não têm guardas) e guardas em serviço por data e hora | `CriarTurno`, `DestacarGuarda` |
+| Consultas | As consultas Q15 a Q18 de `prisao_queries.sql`: presos com visitas acima da média, autorizações sem visitas, lotação por bloco numa data e blocos com ocupação acima da média | |
 | Histórico local | Últimas 200 operações desta aplicação neste PC | A aplicação acrescenta uma linha ao ficheiro do utilizador após cada alteração concluída |
 
 ### Turnos e destacamentos

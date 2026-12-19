@@ -16,12 +16,17 @@ Base de dados em **Microsoft SQL Server**, com tudo dentro do schema `Prisao` (n
 | `SQL/prisao_insert.sql` | Dados fictícios de demonstração |
 | `SQL/prisao_views.sql` | 7 views para as listagens da interface |
 | `SQL/prisao_udfs.sql` | 2 UDFs: `fn_LugaresLivres` (escalar) e `fn_GuardasEmServico` (tabela) |
-| `SQL/prisao_procedures.sql` | 12 stored procedures com as operações da aplicação |
-| `SQL/prisao_triggers.sql` | 6 triggers para regras que os CHECK/FK não cobrem |
-| `SQL/prisao_queries.sql` | 14 consultas de exemplo |
+| `SQL/prisao_procedures.sql` | 13 stored procedures com as operações da aplicação |
+| `SQL/prisao_triggers.sql` | 7 triggers para as regras da capacidade, das visitas, dos turnos e da especialização |
+| `SQL/prisao_queries.sql` | 18 consultas de exemplo (as Q15 a Q18 também estão no separador **Consultas** da aplicação) |
 | `SQL/prisao_testes.sql` | Testes manuais: o que tem de falhar e o que tem de funcionar |
 | `Aplicacao_CSharp/` | Código da aplicação Windows Forms (ver o README dessa pasta) |
 | `app/` | A aplicação já compilada (`GestaoPrisional.exe`) |
+| `Relatorio_FBD_P1G7.pdf` | Relatório do projeto |
+| `Video_app_GestaoPrisional.mp4` | Vídeo de demonstração da aplicação |
+| `Sistema_Gestao_Prisional_DER.png` | Diagrama Entidade-Relação (versão 2) |
+| `Sistema_Gestao_Prisional_ER.png` | Esquema relacional |
+| `fase1/` | Entrega da primeira fase: análise de requisitos e diagrama da versão 1 (ver "Histórico do modelo") |
 
 ## Como instalar
 
@@ -38,7 +43,7 @@ Abrir cada ficheiro da pasta `SQL` no SSMS, com a BD `p1g7` selecionada, e corre
 
 Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, e o `prisao_indexes.sql` apaga cada índice antes de o criar, por isso podem ser corridos as vezes que quiserem.
 
-**Se a `p1g7` já tem as tabelas e os dados**, não voltes a correr o DDL. Para atualizar as procedures (por exemplo, para ter a `CriarTurno`), basta correr outra vez `prisao_procedures.sql`. Para criar os índices, corre `prisao_indexes.sql`. Nenhum dos dois mexe nos dados.
+**Se a `p1g7` já tem as tabelas e os dados**, não voltes a correr o DDL. Para atualizar as procedures (por exemplo, para ter a `AdicionarCela`), basta correr outra vez `prisao_procedures.sql`; para os triggers (por exemplo, o `TR_ValidarCapacidadeCela`), `prisao_triggers.sql`; para os índices, `prisao_indexes.sql`. Nenhum deles mexe nos dados.
 
 ## Correr a aplicação (para o professor)
 
@@ -46,6 +51,7 @@ Views, UDFs, SPs e triggers usam `CREATE OR ALTER`, e o `prisao_indexes.sql` apa
 2. Os dados de ligação à `p1g7` (servidor, utilizador e palavra-passe) estão num ficheiro `Ligacao.local.config`. Esse ficheiro vai no zip da entrega, mas não está no GitHub, porque tem a palavra-passe.
 3. O servidor `192.168.182.10` só é acessível a partir da rede da UA ou da VPN da UA.
 4. A aplicação liga à `p1g7` ao abrir e mostra a lista de presos. Se a ligação falhar, aparece a razão e o botão **Tentar ligar**.
+5. Para correr a partir do código, abrir `Aplicacao_CSharp/GestaoPrisional.csproj` no Visual Studio e carregar em F5.
 
 ### Onde mudar o utilizador da base de dados
 
@@ -71,6 +77,7 @@ Não é preciso recompilar: a aplicação lê este ficheiro sempre que arranca. 
 | `RegistarFuncionario` | Pessoa + Funcionario (ex.: Consultor) ou, com patente, também Guarda |
 | `CriarTurno` | Cria um turno (data, hora de início e de fim) |
 | `DestacarGuarda` | Põe um guarda num bloco num turno (relação ternária) |
+| `AdicionarCela` | Cria uma cela num bloco existente, com número, capacidade e tipo |
 | `AtualizarPessoa` | Altera nome e morada de qualquer pessoa |
 
 ## O que garante cada regra
@@ -80,6 +87,7 @@ Não é preciso recompilar: a aplicação lê este ficheiro sempre que arranca. 
 | NIF único e só com 9 dígitos | `UNIQUE` + `CHECK` |
 | Um preso só tem uma cela atual | `UNIQUE (idPreso, dataFim)`: o SQL Server trata os NULL como iguais no UNIQUE, logo só pode haver um `dataFim = NULL` por preso |
 | Uma cela não passa da capacidade | trigger `TR_CapacidadeCela` |
+| Uma cela tem 1 ou 2 lugares | trigger `TR_ValidarCapacidadeCela` |
 | Só visita quem está autorizado | FK composta `Visita (idPreso, idVisitante)` → `Autorizacao` |
 | Visita não pode ser antes da autorização | trigger `TR_VisitaAposAutorizacao` |
 | Num turno, um guarda só está num bloco | PK `Destacamento (idGuarda, idTurno)` |
@@ -95,11 +103,6 @@ Não é preciso recompilar: a aplicação lê este ficheiro sempre que arranca. 
 - **Condenação com vários crimes**: `RegistarCondenacao` cria a condenação com o primeiro crime e `AdicionarCrime` acrescenta os outros.
 - **Índices**: além dos que as PK e os UNIQUE já criam, há 4 índices nas FKs mais pesquisadas (`prisao_indexes.sql`, que explica cada um).
 - Os erros nos triggers e SPs usam `RAISERROR` + `ROLLBACK TRAN`, como nos exemplos das aulas.
-
-## Próximos passos
-
-1. Marcar a especialização Pessoa como **disjunta** no DER e atualizar a análise de requisitos em PDF para a v2 (Ocupacao N:M com histórico e Turno).
-2. Escrever no relatório como a aplicação usa a BD: as listagens leem as views e as alterações chamam as SPs com `SqlParameter` (nunca se concatena texto do utilizador no SQL).
 
 ## Histórico do modelo
 
